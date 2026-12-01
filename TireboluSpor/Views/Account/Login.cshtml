@@ -1,0 +1,17 @@
+@{
+    ViewData["Title"] = "Giriş";
+}
+<div class="card narrow">
+    <h1>Giriş Yap</h1>
+    @if (ViewBag.Hata != null)
+    {
+        <div class="alert err">@ViewBag.Hata</div>
+    }
+    <form method="post" asp-action="Login" class="stack">
+        <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" />
+        <label>E-posta <input type="email" name="email" required autofocus /></label>
+        <label>Şifre <input type="password" name="sifre" required /></label>
+        <button class="btn">Giriş</button>
+    </form>
+    <p class="muted">Hesabın yok mu? <a asp-action="Register">Kayıt ol</a></p>
+</div>

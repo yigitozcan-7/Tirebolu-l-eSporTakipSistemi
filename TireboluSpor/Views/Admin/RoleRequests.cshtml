@@ -1,0 +1,63 @@
+@model List<RoleChangeRequest>
+@{
+    ViewData["Title"] = "Yetki Talepleri";
+    var users = (List<User>)ViewBag.Users;
+}
+<p><a asp-action="Index">← Admin Paneli</a></p>
+<h1>Yetki Talepleri</h1>
+<p class="muted">Yetki değişikliği doğrudan yapılmaz: önce talep açılır, sonra onaylanır. Birden fazla yönetici varsa talebi başka bir yönetici onaylar.</p>
+
+<section class="card">
+    <h2>Yeni talep</h2>
+    <form method="post" asp-action="CreateRequest" class="row">
+        <label>Kullanıcı
+            <select name="targetUserId">
+                @foreach (var u in users)
+                {
+                    <option value="@u.Id">@u.AdSoyad (@u.Rol)</option>
+                }
+            </select>
+        </label>
+        <label>Yeni rol
+            <select name="yeniRol"><option value="user">user</option><option value="admin">admin</option></select>
+        </label>
+        <label>Not <input type="text" name="aciklama" maxlength="255" /></label>
+        <button class="btn">Talep oluştur</button>
+    </form>
+</section>
+
+<div class="tablewrap">
+<table>
+    <thead><tr><th>#</th><th>Kullanıcı</th><th>Değişiklik</th><th>İsteyen</th><th>Durum</th><th>Onaylayan</th><th>Tarih</th><th></th></tr></thead>
+    <tbody>
+    @foreach (var r in Model)
+    {
+        <tr>
+            <td>@r.Id</td>
+            <td>@r.TargetUser?.AdSoyad</td>
+            <td>@r.EskiRol → @r.YeniRol</td>
+            <td>@r.Isteyen?.AdSoyad</td>
+            <td><span class="badge">@r.Durum</span></td>
+            <td>@r.Onaylayan?.AdSoyad</td>
+            <td>@r.OlusturmaTarihi.ToString("dd.MM.yyyy HH:mm")</td>
+            <td>
+                @if (r.Durum == "bekliyor")
+                {
+                    <form method="post" asp-action="Decide" class="inline"
+                          onsubmit="return confirm('Rol değişikliği onaylansın mı?')">
+                        <input type="hidden" name="id" value="@r.Id" />
+                        <input type="hidden" name="onay" value="true" />
+                        <button class="btn small">Onayla</button>
+                    </form>
+                    <form method="post" asp-action="Decide" class="inline">
+                        <input type="hidden" name="id" value="@r.Id" />
+                        <input type="hidden" name="onay" value="false" />
+                        <button class="btn small ghost">Reddet</button>
+                    </form>
+                }
+            </td>
+        </tr>
+    }
+    </tbody>
+</table>
+</div>

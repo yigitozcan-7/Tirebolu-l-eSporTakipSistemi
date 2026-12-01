@@ -1,0 +1,11 @@
+@{
+    ViewData["Title"] = "Admin Paneli";
+}
+<h1>Admin Paneli</h1>
+<div class="grid">
+    <a class="card stat" asp-action="Users"><span class="big">@ViewBag.Kullanici</span><span>Kullanıcı</span></a>
+    <a class="card stat" asp-action="RoleRequests"><span class="big">@ViewBag.Bekleyen</span><span>Bekleyen yetki talebi</span></a>
+    <a class="card stat" asp-action="Logs"><span class="big">@ViewBag.Log</span><span>İşlem kaydı</span></a>
+    <a class="card stat" asp-action="Api"><span class="big">@ViewBag.Api</span><span>Aktif API</span></a>
+    <a class="card stat" asp-action="Themes"><span class="big">🎨</span><span>Temalar</span></a>
+</div>

@@ -1,0 +1,23 @@
+@model List<AuditLog>
+@{
+    ViewData["Title"] = "İşlem Kayıtları";
+}
+<p><a asp-action="Index">← Admin Paneli</a></p>
+<h1>İşlem Kayıtları <span class="muted tiny">(son 200)</span></h1>
+<div class="tablewrap">
+<table>
+    <thead><tr><th>Tarih</th><th>Kullanıcı</th><th>Modül</th><th>İşlem</th><th>Detay</th></tr></thead>
+    <tbody>
+    @foreach (var l in Model)
+    {
+        <tr>
+            <td>@l.Tarih.ToString("dd.MM.yyyy HH:mm:ss")</td>
+            <td>@(l.User?.AdSoyad ?? "-")</td>
+            <td>@l.Modul</td>
+            <td>@l.Islem</td>
+            <td>@l.Detay</td>
+        </tr>
+    }
+    </tbody>
+</table>
+</div>

@@ -1,0 +1,18 @@
+@{
+    ViewData["Title"] = "Kayıt";
+}
+<div class="card narrow">
+    <h1>Kayıt Ol</h1>
+    @if (ViewBag.Hata != null)
+    {
+        <div class="alert err">@ViewBag.Hata</div>
+    }
+    <form method="post" asp-action="Register" class="stack">
+        <label>Ad Soyad <input type="text" name="adSoyad" required maxlength="100" /></label>
+        <label>E-posta <input type="email" name="email" required maxlength="120" /></label>
+        <label>Şifre (en az 6 karakter) <input type="password" name="sifre" required minlength="6" /></label>
+        <label>Şifre tekrar <input type="password" name="sifre2" required minlength="6" /></label>
+        <button class="btn">Kayıt Ol</button>
+    </form>
+    <p class="muted">Zaten hesabın var mı? <a asp-action="Login">Giriş yap</a></p>
+</div>

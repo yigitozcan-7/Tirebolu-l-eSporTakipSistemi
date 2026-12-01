@@ -1,0 +1,68 @@
+@model List<ApiProvider>
+@{
+    ViewData["Title"] = "API Yönetimi";
+    var e = ViewBag.Edit as ApiProvider;
+}
+<p><a asp-action="Index">← Admin Paneli</a></p>
+<h1>API Yönetimi</h1>
+<p class="muted">API'ler koda gömülü değildir. Burada değiştirince uygulama yeni API'yi hemen kullanır.
+Endpoint'te <code>{lat}</code>, <code>{lon}</code>, <code>{key}</code> yer tutucuları kullanılabilir. Yer tutucu yoksa Open-Meteo biçimi varsayılır.</p>
+
+<section class="card">
+    <h2>@(e == null ? "Yeni API" : "API düzenle: " + e.SaglayiciAdi)</h2>
+    <form method="post" asp-action="ApiSave" class="stack">
+        <input type="hidden" name="id" value="@(e?.Id ?? 0)" />
+        <label>Sağlayıcı adı <input type="text" name="saglayiciAdi" value="@e?.SaglayiciAdi" required maxlength="100" /></label>
+        <label>Kategori <input type="text" name="kategori" value="@(e?.Kategori ?? "weather")" required maxlength="60" /></label>
+        <label>Base URL <input type="url" name="baseUrl" value="@e?.BaseUrl" required placeholder="https://api.open-meteo.com" /></label>
+        <label>Endpoint <input type="text" name="endpoint" value="@e?.Endpoint" placeholder="/v1/forecast" /></label>
+        <label>HTTP metodu
+            <select name="httpMethod">
+                <option value="GET" selected="@(e?.HttpMethod != "POST")">GET</option>
+                <option value="POST" selected="@(e?.HttpMethod == "POST")">POST</option>
+            </select>
+        </label>
+        <label>API anahtarı <input type="password" name="apiKey" autocomplete="off"
+               placeholder="@(string.IsNullOrEmpty(e?.ApiKey) ? "(yok)" : "(kayıtlı, değiştirmek için yazın)")" /></label>
+        <label class="check"><input type="checkbox" name="aktif" value="true" checked="@(e?.AktifMi ?? false)" /> Aktif (aynı kategorideki diğerleri pasif olur)</label>
+        <div class="row">
+            <button class="btn">Kaydet</button>
+            @if (e != null)
+            {
+                <a class="btn ghost" asp-action="Api">Vazgeç</a>
+            }
+        </div>
+    </form>
+</section>
+
+<div class="tablewrap">
+<table>
+    <thead><tr><th>#</th><th>Ad</th><th>Kategori</th><th>Adres</th><th>Anahtar</th><th>Durum</th><th></th></tr></thead>
+    <tbody>
+    @foreach (var a in Model)
+    {
+        <tr>
+            <td>@a.Id</td>
+            <td>@a.SaglayiciAdi</td>
+            <td>@a.Kategori</td>
+            <td>@(a.HttpMethod + " " + a.BaseUrl + a.Endpoint)</td>
+            <td>@(string.IsNullOrEmpty(a.ApiKey) ? "-" : "••••")</td>
+            <td>@(a.AktifMi ? "Aktif" : "Pasif")</td>
+            <td class="actions">
+                <a class="btn small ghost" asp-action="Api" asp-route-id="@a.Id">Düzenle</a>
+                @if (!a.AktifMi)
+                {
+                    <form method="post" asp-action="ApiActivate" asp-route-id="@a.Id" class="inline">
+                        <button class="btn small">Aktifleştir</button>
+                    </form>
+                }
+                <form method="post" asp-action="ApiDelete" asp-route-id="@a.Id" class="inline"
+                      onsubmit="return confirm('API silinsin mi?')">
+                    <button class="btn small ghost">Sil</button>
+                </form>
+            </td>
+        </tr>
+    }
+    </tbody>
+</table>
+</div>

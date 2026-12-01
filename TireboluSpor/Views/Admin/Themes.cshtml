@@ -1,0 +1,34 @@
+@model List<Theme>
+@{
+    ViewData["Title"] = "Temalar";
+}
+<p><a asp-action="Index">← Admin Paneli</a></p>
+<h1>Temalar</h1>
+
+<section class="card">
+    <h2>Yeni tema</h2>
+    <form method="post" asp-action="ThemeAdd" class="row">
+        <label>Ad <input type="text" name="ad" required pattern="[a-z0-9_\-]{2,30}" placeholder="orn: sunset" /></label>
+        <label>Ana renk <input type="color" name="ana" value="#e65100" /></label>
+        <label>Arka plan <input type="color" name="arka" value="#fff8e1" /></label>
+        <label>Yazı <input type="color" name="yazi" value="#3e2723" /></label>
+        <button class="btn">Ekle</button>
+    </form>
+</section>
+
+<div class="grid">
+    @foreach (var t in Model)
+    {
+        <div class="card" style="background:@t.ArkaPlanRenk;color:@t.YaziRenk;border-color:@t.AnaRenk">
+            <h3 style="color:@t.AnaRenk">@t.TemaAdi</h3>
+            <p class="tiny">@t.AnaRenk · @t.ArkaPlanRenk · @t.YaziRenk</p>
+            @if (t.TemaAdi != "light")
+            {
+                <form method="post" asp-action="ThemeDelete" asp-route-id="@t.Id"
+                      onsubmit="return confirm('Tema silinsin mi?')">
+                    <button class="btn small ghost">Sil</button>
+                </form>
+            }
+        </div>
+    }
+</div>

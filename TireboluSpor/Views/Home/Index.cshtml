@@ -1,0 +1,40 @@
+@model List<Branch>
+@{
+    ViewData["Title"] = "Ana Sayfa";
+    var w = ViewBag.Weather as WeatherResult;
+}
+<h1>Tirebolu Gençlik Merkezi</h1>
+<p class="muted">Kurslar, randevular, stok ve maç takvimi tek yerde.</p>
+
+<section class="card weather">
+    <h2>Tirebolu Hava Durumu</h2>
+    @if (w == null || !w.Ok)
+    {
+        <p class="muted">@(w?.Error ?? "Hava durumu şu an yok.")</p>
+    }
+    else if (w.Temp != null)
+    {
+        <p class="big">@w.Temp?.ToString("0.#") °C <span class="muted">@w.Description</span></p>
+        @if (w.Wind != null)
+        {
+            <p class="muted">Rüzgâr: @w.Wind?.ToString("0.#") km/sa</p>
+        }
+        <p class="tiny muted">Kaynak: @w.Provider</p>
+    }
+    else
+    {
+        <p class="tiny muted">Kaynak: @w.Provider (biçim tanınmadı)</p>
+        <pre class="raw">@w.Raw</pre>
+    }
+</section>
+
+<h2>Spor Branşları</h2>
+<div class="grid">
+    @foreach (var b in Model)
+    {
+        <div class="card">
+            <h3>@b.Ad</h3>
+            <p class="muted">@b.Aciklama</p>
+        </div>
+    }
+</div>
