@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using TireboluSpor.Data;
 using TireboluSpor.Models;
 using TireboluSpor.Services;
+using Microsoft.AspNetCore.Identity;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -40,12 +41,17 @@ builder.Services
     });
 
 builder.Services.AddScoped<AuditService>();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ILogServisi, LogServisi>();
+builder.Services.AddScoped<IYetkiServisi, YetkiServisi>();
 builder.Services.AddHttpClient<WeatherService>(c => c.Timeout = TimeSpan.FromSeconds(8));
 
 var app = builder.Build();
 
 // İlk çalıştırmada admin yoksa oluştur (giriş yaptıktan sonra şifreyi değiştirin)
 using (var scope = app.Services.CreateScope())
+    await VeriBaslatici.BaslatAsync(app.Services, app.Configuration);
+
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     if (!db.Users.Any())
