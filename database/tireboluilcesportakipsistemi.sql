@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Anamakine: 127.0.0.1
--- Üretim Zamanı: 01 Ara 2026, 17:08:58
+-- Üretim Zamanı: 02 Ara 2026, 13:26:04
 -- Sunucu sürümü: 10.11.16-MariaDB
 -- PHP Sürümü: 8.3.36
 
@@ -63,6 +63,13 @@ CREATE TABLE `appointments` (
   `olusturma_tarihi` timestamp NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
+--
+-- Tablo döküm verisi `appointments`
+--
+
+INSERT INTO `appointments` (`id`, `user_id`, `branch_id`, `course_id`, `randevu_tarihi`, `durum`, `not_aciklama`, `olusturma_tarihi`) VALUES
+(1, 2, 6, 4, '2026-12-03 15:22:52', 'onaylandi', 'İlk ölçüm ve salon girişi', '2026-12-02 12:22:52');
+
 -- --------------------------------------------------------
 
 --
@@ -83,7 +90,10 @@ CREATE TABLE `audit_logs` (
 --
 
 INSERT INTO `audit_logs` (`id`, `user_id`, `modul`, `islem`, `detay`, `tarih`) VALUES
-(1, 2, 'auth', 'Kayıt', 'yigitozcan852@gmail.com', '2026-12-01 13:29:16');
+(1, 2, 'auth', 'Kayıt', 'yigitozcan852@gmail.com', '2026-12-01 13:29:16'),
+(2, NULL, 'auth', 'Başarısız giriş', 'o251314021@giresun.edu.tr', '2026-12-02 12:19:54'),
+(3, 2, 'auth', 'Giriş', NULL, '2026-12-02 12:20:21'),
+(4, NULL, 'stok_otomasyon', 'Kritik Stok Uyarısı', '12 Oz Boks Eldiveni kritik seviyenin altına düştü. Kalan adet: 4', '2026-12-02 12:22:52');
 
 -- --------------------------------------------------------
 
@@ -150,6 +160,16 @@ CREATE TABLE `courses` (
   `aktif_mi` tinyint(1) NOT NULL DEFAULT 1
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
+--
+-- Tablo döküm verisi `courses`
+--
+
+INSERT INTO `courses` (`id`, `branch_id`, `kurs_adi`, `egitmen_adi`, `kontenjan`, `gun_saat`, `aktif_mi`) VALUES
+(1, 1, 'Gençler Voleybol Gelişim', 'Ahmet Yılmaz', 24, 'Pazartesi - Çarşamba 17:00', 1),
+(2, 2, 'U-16 Futbol Akademi', 'Mehmet Kaya', 30, 'Salı - Perşembe 16:30', 1),
+(3, 3, 'Temel Boks ve Kondisyon', 'Burak Demir', 16, 'Cumartesi - Pazar 14:00', 1),
+(4, 6, 'Akşam Fitness Grubu', 'Selin Arslan', 20, 'Hafta İçi Her Gün 19:00', 1);
+
 -- --------------------------------------------------------
 
 --
@@ -179,6 +199,14 @@ CREATE TABLE `matches` (
   `skor` varchar(30) DEFAULT NULL,
   `durum` enum('planlandi','tamamlandi','ertelendi') NOT NULL DEFAULT 'planlandi'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Tablo döküm verisi `matches`
+--
+
+INSERT INTO `matches` (`id`, `branch_id`, `ev_sahibi_id`, `deplasman_id`, `mac_tarihi`, `saha_veya_salon`, `skor`, `durum`) VALUES
+(1, 1, 1, 2, '2026-12-05 15:22:52', 'Tirebolu Kapalı Spor Salonu', NULL, 'planlandi'),
+(2, 2, 3, 4, '2026-12-07 15:22:52', 'Tirebolu İlçe Stadı', NULL, 'planlandi');
 
 -- --------------------------------------------------------
 
@@ -213,6 +241,34 @@ CREATE TABLE `stock_items` (
   `guncelleme_tarihi` timestamp NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
+--
+-- Tablo döküm verisi `stock_items`
+--
+
+INSERT INTO `stock_items` (`id`, `urun_adi`, `kategori`, `adet`, `kritik_sinir`, `guncelleme_tarihi`) VALUES
+(1, 'Mikasa Voleybol Topu', 'Top', 18, 5, '2026-12-02 12:22:52'),
+(2, 'FIFA Onaylı Futbol Topu', 'Top', 15, 5, '2026-12-02 12:22:52'),
+(3, '12 Oz Boks Eldiveni', 'Koruyucu Ekipman', 4, 5, '2026-12-02 12:22:52'),
+(4, 'Antrenman Hunisi (Set)', 'Antrenman', 12, 3, '2026-12-02 12:22:52');
+
+--
+-- Tetikleyiciler `stock_items`
+--
+DELIMITER $$
+CREATE TRIGGER `trg_kritik_stok_uyarisi` AFTER UPDATE ON `stock_items` FOR EACH ROW BEGIN
+    IF NEW.adet <= NEW.kritik_sinir AND OLD.adet > NEW.kritik_sinir THEN
+        INSERT INTO audit_logs (user_id, modul, islem, detay)
+        VALUES (
+            NULL,
+            'stok_otomasyon',
+            'Kritik Stok Uyarısı',
+            CONCAT(NEW.urun_adi, ' kritik seviyenin altına düştü. Kalan adet: ', NEW.adet)
+        );
+    END IF;
+END
+$$
+DELIMITER ;
+
 -- --------------------------------------------------------
 
 --
@@ -228,6 +284,45 @@ CREATE TABLE `stock_movements` (
   `tarih` timestamp NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
+--
+-- Tablo döküm verisi `stock_movements`
+--
+
+INSERT INTO `stock_movements` (`id`, `stock_item_id`, `hareket_tipi`, `miktar`, `aciklama`, `tarih`) VALUES
+(1, 1, 'cikis', 2, 'Voleybol antrenmanı için salona verildi', '2026-12-02 12:22:52'),
+(2, 3, 'cikis', 3, 'Yeni başlayan boks grubuna dağıtıldı', '2026-12-02 12:22:52');
+
+--
+-- Tetikleyiciler `stock_movements`
+--
+DELIMITER $$
+CREATE TRIGGER `trg_stok_hareket_oncesi` BEFORE INSERT ON `stock_movements` FOR EACH ROW BEGIN
+    DECLARE mevcut_adet INT;
+    IF NEW.hareket_tipi = 'cikis' THEN
+        SELECT adet INTO mevcut_adet FROM stock_items WHERE id = NEW.stock_item_id;
+        IF mevcut_adet < NEW.miktar THEN
+            SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Yetersiz stok! Depodaki adetten fazla cikis yapilamaz.';
+        END IF;
+    END IF;
+END
+$$
+DELIMITER ;
+DELIMITER $$
+CREATE TRIGGER `trg_stok_hareket_sonrasi` AFTER INSERT ON `stock_movements` FOR EACH ROW BEGIN
+    IF NEW.hareket_tipi = 'giris' THEN
+        UPDATE stock_items
+        SET adet = adet + NEW.miktar
+        WHERE id = NEW.stock_item_id;
+    ELSEIF NEW.hareket_tipi = 'cikis' THEN
+        UPDATE stock_items
+        SET adet = adet - NEW.miktar
+        WHERE id = NEW.stock_item_id;
+    END IF;
+END
+$$
+DELIMITER ;
+
 -- --------------------------------------------------------
 
 --
@@ -242,6 +337,16 @@ CREATE TABLE `teams` (
   `aktif_mi` tinyint(1) NOT NULL DEFAULT 1
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
+--
+-- Tablo döküm verisi `teams`
+--
+
+INSERT INTO `teams` (`id`, `branch_id`, `takim_adi`, `antrenor`, `aktif_mi`) VALUES
+(1, 1, 'Tirebolu Gençlik Voleybol A', 'Ahmet Yılmaz', 1),
+(2, 1, 'Tirebolu Yıldızlar Voleybol', 'Zeynep Çelik', 1),
+(3, 2, 'Tirebolu Spor U-17', 'Mehmet Kaya', 1),
+(4, 2, 'Doğankent Gençlik Spor', 'Caner Aydın', 1);
+
 -- --------------------------------------------------------
 
 --
@@ -255,6 +360,16 @@ CREATE TABLE `team_members` (
   `forma_no` int(11) DEFAULT NULL,
   `pozisyon` varchar(60) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Tablo döküm verisi `team_members`
+--
+
+INSERT INTO `team_members` (`id`, `team_id`, `ad_soyad`, `forma_no`, `pozisyon`) VALUES
+(1, 1, 'Ece Yıldız', 10, 'Smaçör'),
+(2, 1, 'Deniz Şahin', 4, 'Pasör'),
+(3, 3, 'Emre Öztürk', 9, 'Forvet'),
+(4, 3, 'Kaan Aksoy', 1, 'Kaleci');
 
 -- --------------------------------------------------------
 
@@ -433,13 +548,13 @@ ALTER TABLE `api_providers`
 -- Tablo için AUTO_INCREMENT değeri `appointments`
 --
 ALTER TABLE `appointments`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
 
 --
 -- Tablo için AUTO_INCREMENT değeri `audit_logs`
 --
 ALTER TABLE `audit_logs`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
 
 --
 -- Tablo için AUTO_INCREMENT değeri `automations`
@@ -457,7 +572,7 @@ ALTER TABLE `branches`
 -- Tablo için AUTO_INCREMENT değeri `courses`
 --
 ALTER TABLE `courses`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
 
 --
 -- Tablo için AUTO_INCREMENT değeri `course_enrollments`
@@ -469,7 +584,7 @@ ALTER TABLE `course_enrollments`
 -- Tablo için AUTO_INCREMENT değeri `matches`
 --
 ALTER TABLE `matches`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
 
 --
 -- Tablo için AUTO_INCREMENT değeri `role_change_requests`
@@ -481,25 +596,25 @@ ALTER TABLE `role_change_requests`
 -- Tablo için AUTO_INCREMENT değeri `stock_items`
 --
 ALTER TABLE `stock_items`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
 
 --
 -- Tablo için AUTO_INCREMENT değeri `stock_movements`
 --
 ALTER TABLE `stock_movements`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
 
 --
 -- Tablo için AUTO_INCREMENT değeri `teams`
 --
 ALTER TABLE `teams`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
 
 --
 -- Tablo için AUTO_INCREMENT değeri `team_members`
 --
 ALTER TABLE `team_members`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
 
 --
 -- Tablo için AUTO_INCREMENT değeri `themes`
