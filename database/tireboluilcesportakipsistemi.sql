@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Anamakine: 127.0.0.1
--- Üretim Zamanı: 02 Ara 2026, 13:26:04
+-- Üretim Zamanı: 02 Ara 2026, 13:34:17
 -- Sunucu sürümü: 10.11.16-MariaDB
 -- PHP Sürümü: 8.3.36
 
@@ -69,6 +69,26 @@ CREATE TABLE `appointments` (
 
 INSERT INTO `appointments` (`id`, `user_id`, `branch_id`, `course_id`, `randevu_tarihi`, `durum`, `not_aciklama`, `olusturma_tarihi`) VALUES
 (1, 2, 6, 4, '2026-12-03 15:22:52', 'onaylandi', 'İlk ölçüm ve salon girişi', '2026-12-02 12:22:52');
+
+--
+-- Tetikleyiciler `appointments`
+--
+DELIMITER $$
+CREATE TRIGGER `trg_randevu_cakisma_engeli` BEFORE INSERT ON `appointments` FOR EACH ROW BEGIN
+    DECLARE cakisma_sayisi INT;
+    SELECT COUNT(*) INTO cakisma_sayisi
+    FROM appointments
+    WHERE branch_id = NEW.branch_id
+      AND randevu_tarihi = NEW.randevu_tarihi
+      AND durum != 'iptal';
+
+    IF cakisma_sayisi > 0 THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Bu brans icin secilen tarih ve saatte zaten aktif bir randevu bulunuyor.';
+    END IF;
+END
+$$
+DELIMITER ;
 
 -- --------------------------------------------------------
 
@@ -183,6 +203,30 @@ CREATE TABLE `course_enrollments` (
   `kayit_tarihi` timestamp NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
+--
+-- Tetikleyiciler `course_enrollments`
+--
+DELIMITER $$
+CREATE TRIGGER `trg_kurs_kontenjan_kontrol` BEFORE INSERT ON `course_enrollments` FOR EACH ROW BEGIN
+    DECLARE mevcut_kayit INT;
+    DECLARE max_kontenjan INT;
+
+    SELECT COUNT(*) INTO mevcut_kayit
+    FROM course_enrollments
+    WHERE course_id = NEW.course_id;
+
+    SELECT kontenjan INTO max_kontenjan
+    FROM courses
+    WHERE id = NEW.course_id;
+
+    IF mevcut_kayit >= max_kontenjan THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Kurs kontenjani dolmustur, yeni kayit alinamamaktadir.';
+    END IF;
+END
+$$
+DELIMITER ;
+
 -- --------------------------------------------------------
 
 --
@@ -207,6 +251,19 @@ CREATE TABLE `matches` (
 INSERT INTO `matches` (`id`, `branch_id`, `ev_sahibi_id`, `deplasman_id`, `mac_tarihi`, `saha_veya_salon`, `skor`, `durum`) VALUES
 (1, 1, 1, 2, '2026-12-05 15:22:52', 'Tirebolu Kapalı Spor Salonu', NULL, 'planlandi'),
 (2, 2, 3, 4, '2026-12-07 15:22:52', 'Tirebolu İlçe Stadı', NULL, 'planlandi');
+
+--
+-- Tetikleyiciler `matches`
+--
+DELIMITER $$
+CREATE TRIGGER `trg_mac_takim_kontrol` BEFORE INSERT ON `matches` FOR EACH ROW BEGIN
+    IF NEW.ev_sahibi_id = NEW.deplasman_id THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Ev sahibi ve deplasman takimi ayni olamaz.';
+    END IF;
+END
+$$
+DELIMITER ;
 
 -- --------------------------------------------------------
 
