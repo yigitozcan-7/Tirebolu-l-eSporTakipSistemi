@@ -221,6 +221,9 @@ public class HomeController : Controller
 
         return View(vm);
     }
+
+    // ---------- 5. Program & Kadro Sayfası ----------
+    public IActionResult Kurumsal() => View();
 }
 
 public class HomeIndexVm

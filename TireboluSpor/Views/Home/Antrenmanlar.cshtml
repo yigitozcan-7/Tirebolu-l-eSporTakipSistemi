@@ -2,11 +2,14 @@
 @{
     ViewData["Title"] = "Antrenman & Randevu";
     var giris = User.Identity?.IsAuthenticated == true;
-    var varsayilanTarih = DateTime.Now.AddDays(1).ToString("yyyy-MM-ddTHH:00");
+    var varsayilanTarih = DateTime.Now.AddDays(1).ToString("yyyy-MM-dd") + "T10:00";
 }
 
 <h1>Antrenman &amp; Randevu</h1>
-<p class="tiny muted" style="margin:0 0 18px;">Salon ve antrenman randevusu oluşturabilir, mevcut randevularınızı takip edebilirsiniz.</p>
+<p class="tiny muted" style="margin:0 0 18px;">
+    Tesis çalışma saatleri: <strong>08:00 – 23:00</strong> · Kapasite: <strong>500 Kişilik Tribün</strong>.
+    Salon ve antrenman randevusu oluşturabilir, mevcut randevularınızı takip edebilirsiniz.
+</p>
 
 <div class="split-2">
     <section class="card">
@@ -18,7 +21,7 @@
         }
         else
         {
-            <form method="post" asp-action="RandevuAl" class="stack">
+            <form method="post" asp-action="RandevuAl" id="randevuForm" class="stack">
                 <label>
                     Branş
                     <select name="branchId" id="randevuBrans" required>
@@ -41,8 +44,8 @@
                 </label>
 
                 <label>
-                    Tarih ve Saat
-                    <input type="datetime-local" name="randevuTarihi" value="@varsayilanTarih" required />
+                    Tarih ve Saat (08:00 – 23:00 arası)
+                    <input type="datetime-local" name="randevuTarihi" id="randevuTarih" value="@varsayilanTarih" required />
                 </label>
 
                 <label>
@@ -104,30 +107,47 @@
 </div>
 
 <script>
-    (function() {
+    (function () {
         const brans = document.getElementById('randevuBrans');
         const kurs = document.getElementById('randevuKurs');
-        if (!brans || !kurs) return;
+        if (brans && kurs) {
+            const tumKurslar = Array.from(kurs.options).slice(1).map(o => ({
+                value: o.value,
+                text: o.textContent,
+                branch: o.dataset.branch
+            }));
 
-        const tumKurslar = Array.from(kurs.options).slice(1).map(o => ({
-            value: o.value,
-            text: o.textContent,
-            branch: o.dataset.branch
-        }));
-
-        function filtrele() {
-            const secili = brans.value;
-            const onceki = kurs.value;
-            kurs.length = 1;
-            tumKurslar
-                .filter(k => k.branch === secili)
-                .forEach(k => kurs.add(new Option(k.text, k.value)));
-            if (Array.from(kurs.options).some(o => o.value === onceki)) {
-                kurs.value = onceki;
+            function filtrele() {
+                const secili = brans.value;
+                const onceki = kurs.value;
+                kurs.length = 1;
+                tumKurslar
+                    .filter(k => k.branch === secili)
+                    .forEach(k => kurs.add(new Option(k.text, k.value)));
+                if (Array.from(kurs.options).some(o => o.value === onceki)) {
+                    kurs.value = onceki;
+                }
             }
+
+            brans.addEventListener('change', filtrele);
+            filtrele();
         }
 
-        brans.addEventListener('change', filtrele);
-        filtrele();
+        const form = document.getElementById('randevuForm');
+        const tarihInput = document.getElementById('randevuTarih');
+        if (form && tarihInput) {
+            form.addEventListener('submit', function (e) {
+                const val = tarihInput.value;
+                if (!val) return;
+                const saatStr = val.split('T')[1];
+                if (!saatStr) return;
+                const [saat, dakika] = saatStr.split(':').map(Number);
+                const toplamDk = saat * 60 + dakika;
+                if (toplamDk < 8 * 60 || toplamDk >= 23 * 60) {
+                    e.preventDefault();
+                    alert('Tesisimiz 08:00 – 23:00 saatleri arasında açıktır. Lütfen bu aralıkta bir saat seçin.');
+                }
+            });
+        }
     })();
 </script>

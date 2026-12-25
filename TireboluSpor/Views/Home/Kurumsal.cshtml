@@ -1,0 +1,197 @@
+﻿@{
+    ViewData["Title"] = "Program & Kadro";
+
+    var personel = new (string AdSoyad, string Gorev, string Grup)[]
+    {
+        ("Mustafa Kaşyol", "İlçe Müdürü", "Yönetim"),
+        ("Barış Karabulut", "Spor Uzmanı", "Yönetim"),
+        ("Hasan Alkaş", "Antrenör (Güreş)", "Eğitmen"),
+        ("Kader Sarı", "Antrenör", "Eğitmen"),
+        ("Mert Sarı", "EYS Antrenör (Rafting)", "Eğitmen"),
+        ("Asena Nur Karaca", "EYS Antrenör (Taekwondo)", "Eğitmen"),
+        ("Turgay İleli", "Antrenör (Boks)", "Eğitmen"),
+        ("Ercan Kara", "Antrenör (Karate)", "Eğitmen"),
+        ("Hasret Özer", "Memur Teknisyen", "İdari & Teknik"),
+        ("Hasan Yücel Öksüz", "Memur", "İdari & Teknik"),
+        ("Hayrullah İmamoğlu", "İklimlendirme", "İdari & Teknik"),
+        ("Hüseyin Bulut", "Koruma ve Güvenlik Memuru", "Güvenlik"),
+        ("Murat Cebeci", "Güvenlik Görevlisi", "Güvenlik"),
+        ("Eda Göbel", "Güvenlik Görevlisi", "Güvenlik"),
+        ("Ahmet Berk Kadıoğlu", "Güvenlik Görevlisi", "Güvenlik"),
+        ("Murat Mıtırık", "Destek Personeli", "Destek"),
+        ("Ender Kılıç", "Destek Personeli", "Destek"),
+        ("Nazlı Bayrak", "Hizmetli", "Destek"),
+        ("Hüseyin Yıldız", "Hizmetli", "Destek"),
+        ("Gökhan Akkaya", "Şoför", "Destek")
+    };
+}
+
+<h1>Tirebolu Gençlik ve Spor İlçe Müdürlüğü</h1>
+<p class="tiny muted" style="margin:0 0 18px;">Haftalık spor kursları programı, günlere göre antrenman takvimi, tesis bilgileri ve kurumsal kadromuz.</p>
+
+<div class="grid" style="margin-bottom:24px;">
+    <div class="card stat">
+        <span class="big">500</span>
+        <span>Kişilik Tribün Kapasitesi</span>
+    </div>
+    <div class="card stat">
+        <span class="big">08:00 – 23:00</span>
+        <span>Açılış ve Kapanış Saatleri</span>
+    </div>
+    <div class="card stat">
+        <span class="big">5 Branş</span>
+        <span>Güreş, Boks, Taekwondo, Karate, Rafting</span>
+    </div>
+</div>
+
+<section style="margin-bottom:28px;">
+    <div class="between" style="margin-bottom:10px;">
+        <h2 style="margin:0;">Haftalık Spor Kursları Programı</h2>
+        <a class="btn small" asp-controller="Home" asp-action="Kurslar">Kursa Kayıt Ol</a>
+    </div>
+    <div class="tablewrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Branş</th>
+                    <th>Yaş Grubu</th>
+                    <th>Günler</th>
+                    <th>Saat</th>
+                    <th>Eğitmen</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>Güreş</strong></td>
+                    <td>8 Yaş ve Üzeri</td>
+                    <td>Hafta İçi Her Gün</td>
+                    <td>16:00 – 19:00</td>
+                    <td>Hasan Alkaş</td>
+                </tr>
+                <tr>
+                    <td><strong>Boks (Erkek)</strong></td>
+                    <td>11 – 26 Yaş</td>
+                    <td>Pazartesi, Perşembe</td>
+                    <td>18:00 – 20:00</td>
+                    <td>Turgay İleli</td>
+                </tr>
+                <tr>
+                    <td><strong>Boks (Kadın)</strong></td>
+                    <td>11 – 26 Yaş</td>
+                    <td>Salı, Cuma</td>
+                    <td>18:00 – 20:00</td>
+                    <td>Turgay İleli</td>
+                </tr>
+                <tr>
+                    <td><strong>Taekwondo</strong></td>
+                    <td>6 Yaş ve Üzeri</td>
+                    <td>Salı, Perşembe, Cuma<br /><span class="tiny muted">Cumartesi</span></td>
+                    <td>15:30 – 20:30<br /><span class="tiny muted">12:00 – 14:00</span></td>
+                    <td>Asena Nur Karaca</td>
+                </tr>
+                <tr>
+                    <td><strong>Karate</strong></td>
+                    <td>4 Yaş ve Üzeri</td>
+                    <td>Pazartesi, Çarşamba, Cumartesi</td>
+                    <td>17:00 – 20:00</td>
+                    <td>Ercan Kara</td>
+                </tr>
+                <tr>
+                    <td><strong>Rafting</strong></td>
+                    <td>9 Yaş ve Üzeri</td>
+                    <td>Pazartesi, Salı, Çarşamba, Perşembe, Cuma</td>
+                    <td>16:00 – 20:00</td>
+                    <td>Mert Sarı</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section style="margin-bottom:28px;">
+    <h2>Günlere Göre Antrenman Takvimi</h2>
+    <div class="grid courses-grid">
+        <article class="card">
+            <h3>Pazartesi</h3>
+            <ul class="clean-list tiny">
+                <li><strong>Güreş</strong><span>16:00 – 19:00</span></li>
+                <li><strong>Rafting</strong><span>16:00 – 20:00</span></li>
+                <li><strong>Karate</strong><span>17:00 – 20:00</span></li>
+                <li><strong>Boks (Erkek)</strong><span>18:00 – 20:00</span></li>
+            </ul>
+        </article>
+
+        <article class="card">
+            <h3>Salı</h3>
+            <ul class="clean-list tiny">
+                <li><strong>Taekwondo</strong><span>15:30 – 20:30</span></li>
+                <li><strong>Güreş</strong><span>16:00 – 19:00</span></li>
+                <li><strong>Rafting</strong><span>16:00 – 20:00</span></li>
+                <li><strong>Boks (Kadın)</strong><span>18:00 – 20:00</span></li>
+            </ul>
+        </article>
+
+        <article class="card">
+            <h3>Çarşamba</h3>
+            <ul class="clean-list tiny">
+                <li><strong>Güreş</strong><span>16:00 – 19:00</span></li>
+                <li><strong>Rafting</strong><span>16:00 – 20:00</span></li>
+                <li><strong>Karate</strong><span>17:00 – 20:00</span></li>
+            </ul>
+        </article>
+
+        <article class="card">
+            <h3>Perşembe</h3>
+            <ul class="clean-list tiny">
+                <li><strong>Taekwondo</strong><span>15:30 – 20:30</span></li>
+                <li><strong>Güreş</strong><span>16:00 – 19:00</span></li>
+                <li><strong>Rafting</strong><span>16:00 – 20:00</span></li>
+                <li><strong>Boks (Erkek)</strong><span>18:00 – 20:00</span></li>
+            </ul>
+        </article>
+
+        <article class="card">
+            <h3>Cuma</h3>
+            <ul class="clean-list tiny">
+                <li><strong>Taekwondo</strong><span>15:30 – 20:30</span></li>
+                <li><strong>Güreş</strong><span>16:00 – 19:00</span></li>
+                <li><strong>Rafting</strong><span>16:00 – 20:00</span></li>
+                <li><strong>Boks (Kadın)</strong><span>18:00 – 20:00</span></li>
+            </ul>
+        </article>
+
+        <article class="card">
+            <h3>Cumartesi</h3>
+            <ul class="clean-list tiny">
+                <li><strong>Taekwondo</strong><span>12:00 – 14:00</span></li>
+                <li><strong>Karate</strong><span>17:00 – 20:00</span></li>
+            </ul>
+        </article>
+    </div>
+</section>
+
+<section>
+    <h2>İlçe Müdürlüğü Kadromuz</h2>
+    <div class="tablewrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Adı Soyadı</th>
+                    <th>Görevi</th>
+                    <th>Birim</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var p in personel)
+                {
+                    var rozet = p.Grup == "Yönetim" ? "adm" : p.Grup == "Eğitmen" ? "ok" : "";
+                    <tr>
+                        <td><strong>@p.AdSoyad</strong></td>
+                        <td>@p.Gorev</td>
+                        <td><span class="badge @rozet">@p.Grup</span></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

@@ -92,6 +92,7 @@
             <a asp-controller="Home" asp-action="Kurslar" class="@(ctrl == "Home" && act == "Kurslar" ? "active" : "")">Kurslar</a>
             <a asp-controller="Home" asp-action="Antrenmanlar" class="@(ctrl == "Home" && act == "Antrenmanlar" ? "active" : "")">Antrenman &amp; Randevu</a>
             <a asp-controller="Home" asp-action="Maclar" class="@(ctrl == "Home" && act == "Maclar" ? "active" : "")">Maçlar &amp; Takımlar</a>
+            <a asp-controller="Home" asp-action="Kurumsal" class="@(ctrl == "Home" && act == "Kurumsal" ? "active" : "")">Program &amp; Kadro</a>
 
             @if (giris)
             {
@@ -157,10 +158,10 @@
         @RenderBody()
     </main>
 
-    <footer class="foot">Tirebolu İlçe Spor Takip Sistemi</footer>
+    <footer class="foot">Tirebolu Gençlik ve Spor İlçe Merkezi · 500 Kişilik Tribün · Açık Saatler: 08:00 – 23:00</footer>
 
     <script>
-        (function() {
+        (function () {
             const drawer = document.getElementById('sideDrawer');
             const drawerOverlay = document.getElementById('drawerOverlay');
             const themeModal = document.getElementById('themeModal');
