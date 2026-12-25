@@ -1,3 +1,4 @@
+using System.Net;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
@@ -19,21 +20,21 @@ public class AccountController : Controller
 {
     private readonly AppDbContext _db;
     private readonly AuditService _audit;
+    private readonly EmailService _email;
     private readonly ITimeLimitedDataProtector _resetProtector;
-    private readonly IWebHostEnvironment _env;
 
     public AccountController(
         AppDbContext db,
         AuditService audit,
-        IDataProtectionProvider dataProtection,
-        IWebHostEnvironment env)
+        EmailService email,
+        IDataProtectionProvider dataProtection)
     {
         _db = db;
         _audit = audit;
+        _email = email;
         _resetProtector = dataProtection
             .CreateProtector("TireboluSpor.PasswordReset.v1")
             .ToTimeLimitedDataProtector();
-        _env = env;
     }
 
     [HttpGet]
@@ -131,20 +132,32 @@ public class AccountController : Controller
         }
 
         var u = await _db.Users.FirstOrDefaultAsync(x => x.Email == email && x.AktifMi);
-        ViewBag.Bilgi = "Eğer bu e-posta sistemde aktif olarak kayıtlıysa şifre sıfırlama bağlantısı hazırlandı.";
+        ViewBag.Bilgi = "Eğer bu e-posta sistemde aktif olarak kayıtlıysa, şifre sıfırlama bağlantısı adresinize gönderildi. Lütfen gelen kutunuzu ve spam klasörünü kontrol edin.";
 
         if (u != null)
         {
             var payload = $"{u.Id}|{SifreIzi(u.SifreHash)}";
             var protectedText = _resetProtector.Protect(payload, TimeSpan.FromMinutes(30));
             var token = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(protectedText));
-            var link = Url.Action(nameof(ResetPassword), "Account", new { token }, Request.Scheme);
+            var link = Url.Action(nameof(ResetPassword), "Account", new { token }, Request.Scheme) ?? "";
 
-            await _audit.LogAsync(u.Id, "auth", "Şifre sıfırlama bağlantısı istendi", u.Email);
+            var guvenliAd = WebUtility.HtmlEncode(u.AdSoyad);
+            var guvenliLink = WebUtility.HtmlEncode(link);
+            var icerik = $@"
+                <div style='font-family:sans-serif;line-height:1.6;color:#222'>
+                    <h2>Tirebolu Spor – Şifre Sıfırlama</h2>
+                    <p>Merhaba {guvenliAd},</p>
+                    <p>Hesabınız için şifre sıfırlama talebinde bulundunuz. Şifrenizi yenilemek için aşağıdaki bağlantıya tıklayın (30 dakika boyunca geçerlidir):</p>
+                    <p style='margin:20px 0'>
+                        <a href='{guvenliLink}' style='display:inline-block;padding:10px 18px;background:#1E88E5;color:#fff;text-decoration:none;border-radius:6px'>Şifremi Sıfırla</a>
+                    </p>
+                    <p style='font-size:12px;color:#666'>Bu talebi siz oluşturmadıysanız bu e-postayı görmezden gelebilirsiniz.</p>
+                </div>";
 
-            // SMTP henüz tanımlı olmadığı için sadece Development ortamında ekranda gösterilir.
-            if (_env.IsDevelopment())
-                ViewBag.TestLink = link;
+            var gonderildi = await _email.GonderAsync(u.Email, "Tirebolu Spor - Şifre Sıfırlama", icerik);
+            await _audit.LogAsync(u.Id, "auth",
+                gonderildi ? "Şifre sıfırlama e-postası gönderildi" : "Şifre sıfırlama e-postası gönderilemedi",
+                u.Email);
         }
 
         return View();
@@ -241,7 +254,7 @@ public class AccountController : Controller
 
         u.AdSoyad = adSoyad;
         await _db.SaveChangesAsync();
-        await GirisYap(u); // Üst bardaki isim hemen güncellenir
+        await GirisYap(u);
         await _audit.LogAsync(uid, "auth", "Profil güncellendi", adSoyad);
         TempData["Mesaj"] = "Profil bilgileriniz güncellendi.";
         return RedirectToAction(nameof(Profile));
