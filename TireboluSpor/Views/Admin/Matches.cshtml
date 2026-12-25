@@ -1,0 +1,154 @@
+﻿@model TireboluSpor.Controllers.AdminMatchesVm
+@{
+    ViewData["Title"] = "Maç & Takım Yönetimi";
+    var em = Model.EditMatch;
+    var et = Model.EditTeam;
+    var varsayilanTarih = (em?.MacTarihi ?? DateTime.Now.AddDays(3)).ToString("yyyy-MM-ddTHH:00");
+}
+<p><a asp-action="Index">← Admin Paneli</a></p>
+<h1>Maç, Takım ve Kadro Yönetimi</h1>
+
+<div class="split-2" style="margin-bottom:24px;">
+    <section class="card">
+        <h2>@(em == null ? "Yeni Maç Ekle" : $"Maç Düzenle (#{em.Id})")</h2>
+        <form method="post" asp-action="MatchSave" class="stack">
+            <input type="hidden" name="id" value="@(em?.Id ?? 0)" />
+            <label>
+                Ev sahibi takım
+                <select name="evSahibiId" required>
+                    @foreach (var t in Model.Teams)
+                    {
+                        <option value="@t.Id" selected="@(em?.EvSahibiId == t.Id)">@t.Branch?.Ad · @t.TakimAdi</option>
+                    }
+                </select>
+            </label>
+            <label>
+                Deplasman takımı
+                <select name="deplasmanId" required>
+                    @foreach (var t in Model.Teams)
+                    {
+                        <option value="@t.Id" selected="@(em?.DeplasmanId == t.Id)">@t.Branch?.Ad · @t.TakimAdi</option>
+                    }
+                </select>
+            </label>
+            <label>Tarih / Saat <input type="datetime-local" name="macTarihi" value="@varsayilanTarih" required /></label>
+            <label>Saha / Salon <input type="text" name="sahaVeyaSalon" value="@em?.SahaVeyaSalon" maxlength="120" /></label>
+            <label>Skor (isteğe bağlı) <input type="text" name="skor" value="@em?.Skor" maxlength="30" placeholder="Örn: 3 - 1" /></label>
+            <label>
+                Durum
+                <select name="durum">
+                    <option value="planlandi" selected="@(em == null || em.Durum == "planlandi")">Planlandı</option>
+                    <option value="tamamlandi" selected="@(em?.Durum == "tamamlandi")">Tamamlandı</option>
+                    <option value="ertelendi" selected="@(em?.Durum == "ertelendi")">Ertelendi</option>
+                </select>
+            </label>
+            <div class="row">
+                <button class="btn small">Kaydet</button>
+                @if (em != null)
+                {
+                    <a class="btn small ghost" asp-action="Matches">Vazgeç</a>
+                }
+            </div>
+        </form>
+    </section>
+
+    <section class="card">
+        <h2>@(et == null ? "Yeni Takım Ekle" : "Takım Düzenle: " + et.TakimAdi)</h2>
+        <form method="post" asp-action="TeamSave" class="stack">
+            <input type="hidden" name="id" value="@(et?.Id ?? 0)" />
+            <label>
+                Branş
+                <select name="branchId" required>
+                    @foreach (var b in Model.Branches)
+                    {
+                        <option value="@b.Id" selected="@(et?.BranchId == b.Id)">@b.Ad</option>
+                    }
+                </select>
+            </label>
+            <label>Takım adı <input type="text" name="takimAdi" value="@et?.TakimAdi" required maxlength="120" /></label>
+            <label>Antrenör <input type="text" name="antrenor" value="@et?.Antrenor" maxlength="100" /></label>
+            <label class="check"><input type="checkbox" name="aktif" value="true" checked="@(et?.AktifMi ?? true)" /> Aktif</label>
+            <div class="row">
+                <button class="btn small">Kaydet</button>
+                @if (et != null)
+                {
+                    <a class="btn small ghost" asp-action="Matches">Vazgeç</a>
+                }
+            </div>
+        </form>
+    </section>
+</div>
+
+<h2>Maçlar (@Model.Matches.Count)</h2>
+<div class="tablewrap" style="margin-bottom:24px;">
+    <table>
+        <thead><tr><th>#</th><th>Branş</th><th>Karşılaşma</th><th>Tarih</th><th>Saha</th><th>Skor</th><th>Durum</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var m in Model.Matches)
+            {
+                var cls = m.Durum == "tamamlandi" ? "ok" : m.Durum == "ertelendi" ? "err" : "warn";
+                var txt = m.Durum switch { "tamamlandi" => "Tamamlandı", "ertelendi" => "Ertelendi", _ => "Planlandı" };
+                <tr>
+                    <td>@m.Id</td>
+                    <td>@m.Branch?.Ad</td>
+                    <td>@m.EvSahibi?.TakimAdi <strong>vs</strong> @m.Deplasman?.TakimAdi</td>
+                    <td>@m.MacTarihi.ToString("dd.MM.yyyy HH:mm")</td>
+                    <td>@(m.SahaVeyaSalon ?? "-")</td>
+                    <td><strong>@(string.IsNullOrWhiteSpace(m.Skor) ? "-" : m.Skor)</strong></td>
+                    <td><span class="badge @cls">@txt</span></td>
+                    <td class="actions">
+                        <a class="btn small ghost" asp-action="Matches" asp-route-editMatchId="@m.Id">Düzenle</a>
+                        <form method="post" asp-action="MatchDelete" asp-route-id="@m.Id" class="inline"
+                              onsubmit="return confirm('Maç silinsin mi?')">
+                            <button class="btn small ghost">Sil</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<h2>Takımlar ve Kadrolar (@Model.Teams.Count)</h2>
+<div class="grid courses-grid">
+    @foreach (var t in Model.Teams)
+    {
+        var kadro = Model.Members.Where(x => x.TeamId == t.Id).ToList();
+        <article class="card">
+            <div class="between" style="margin-bottom:4px;">
+                <h3>@t.TakimAdi</h3>
+                <span class="badge @(t.AktifMi ? "adm" : "err")">@(t.AktifMi ? t.Branch?.Ad : "Pasif")</span>
+            </div>
+            <p class="tiny muted" style="margin:0 0 8px;">Antrenör: @(t.Antrenor ?? "-")</p>
+            <div class="row" style="margin-bottom:10px;">
+                <a class="btn small ghost" asp-action="Matches" asp-route-editTeamId="@t.Id">Düzenle</a>
+                <form method="post" asp-action="TeamToggle" asp-route-id="@t.Id" class="inline">
+                    <button class="btn small ghost">@(t.AktifMi ? "Pasife al" : "Aktifleştir")</button>
+                </form>
+            </div>
+
+            <ul class="clean-list tiny" style="margin-bottom:10px;">
+                @foreach (var u in kadro)
+                {
+                    <li>
+                        <span>@(u.FormaNo != null ? $"#{u.FormaNo} " : "")<strong>@u.AdSoyad</strong> (@(u.Pozisyon ?? "-"))</span>
+                        <form method="post" asp-action="MemberDelete" asp-route-id="@u.Id" class="inline">
+                            <button class="btn small ghost">Sil</button>
+                        </form>
+                    </li>
+                }
+            </ul>
+
+            <details>
+                <summary class="btn small ghost">Sporcu Ekle</summary>
+                <form method="post" asp-action="MemberAdd" class="stack mini-form">
+                    <input type="hidden" name="teamId" value="@t.Id" />
+                    <input type="text" name="adSoyad" required maxlength="100" placeholder="Ad Soyad" />
+                    <input type="number" name="formaNo" min="0" placeholder="Forma No (isteğe bağlı)" />
+                    <input type="text" name="pozisyon" maxlength="60" placeholder="Pozisyon (isteğe bağlı)" />
+                    <button class="btn small">Kadroya Ekle</button>
+                </form>
+            </details>
+        </article>
+    }
+</div>

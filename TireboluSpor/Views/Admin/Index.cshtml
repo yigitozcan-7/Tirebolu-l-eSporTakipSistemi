@@ -1,11 +1,57 @@
 @{
     ViewData["Title"] = "Admin Paneli";
+    var kritikUrunler = ViewBag.KritikUrunler as List<StockItem> ?? new();
 }
 <h1>Admin Paneli</h1>
+
+@if (kritikUrunler.Count > 0)
+{
+    <div class="alert err">
+        <strong>Kritik Stok Uyarısı (@kritikUrunler.Count ürün):</strong>
+        @string.Join(", ", kritikUrunler.Select(k => $"{k.UrunAdi} ({k.Adet}/{k.KritikSinir})"))
+        — <a asp-action="Stock" style="color:inherit; text-decoration:underline;">Stok Takibine Git</a>
+    </div>
+}
+
 <div class="grid">
-    <a class="card stat" asp-action="Users"><span class="big">@ViewBag.Kullanici</span><span>Kullanıcı</span></a>
-    <a class="card stat" asp-action="RoleRequests"><span class="big">@ViewBag.Bekleyen</span><span>Bekleyen yetki talebi</span></a>
-    <a class="card stat" asp-action="Logs"><span class="big">@ViewBag.Log</span><span>İşlem kaydı</span></a>
-    <a class="card stat" asp-action="Api"><span class="big">@ViewBag.Api</span><span>Aktif API</span></a>
-    <a class="card stat" asp-action="Themes"><span class="big">🎨</span><span>Temalar</span></a>
+    <a class="card stat" asp-action="Stock">
+        <span class="big">@ViewBag.ToplamStok</span>
+        <span>Stok Ürünü (@ViewBag.KritikStok kritik)</span>
+    </a>
+    <a class="card stat" asp-action="Appointments">
+        <span class="big">@ViewBag.BekleyenRandevu</span>
+        <span>Bekleyen Randevu</span>
+    </a>
+    <a class="card stat" asp-action="Courses">
+        <span class="big">@ViewBag.KursSayisi</span>
+        <span>Aktif Kurs</span>
+    </a>
+    <a class="card stat" asp-action="Matches">
+        <span class="big">@ViewBag.PlanliMac</span>
+        <span>Planlanan Maç</span>
+    </a>
+    <a class="card stat" asp-action="Automations">
+        <span class="big">@ViewBag.AktifOtomasyon</span>
+        <span>Aktif Otomasyon</span>
+    </a>
+    <a class="card stat" asp-action="Users">
+        <span class="big">@ViewBag.Kullanici</span>
+        <span>Kullanıcı</span>
+    </a>
+    <a class="card stat" asp-action="RoleRequests">
+        <span class="big">@ViewBag.Bekleyen</span>
+        <span>Bekleyen Yetki Talebi</span>
+    </a>
+    <a class="card stat" asp-action="Logs">
+        <span class="big">@ViewBag.Log</span>
+        <span>İşlem Kaydı</span>
+    </a>
+    <a class="card stat" asp-action="Api">
+        <span class="big">@ViewBag.Api</span>
+        <span>Aktif API</span>
+    </a>
+    <a class="card stat" asp-action="Themes">
+        <span class="big">Tema</span>
+        <span>Renk ve Görünüm Yönetimi</span>
+    </a>
 </div>

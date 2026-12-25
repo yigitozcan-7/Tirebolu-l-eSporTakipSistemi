@@ -1,0 +1,96 @@
+﻿@model TireboluSpor.Controllers.KurslarVm
+@{
+    ViewData["Title"] = "Kurslar";
+    var giris = User.Identity?.IsAuthenticated == true;
+}
+
+<div class="section-head">
+    <div>
+        <h1>Kurslar</h1>
+        <p class="tiny muted" style="margin:0;">Branş seçerek uygun kurslara tek tıkla kayıt olabilirsiniz.</p>
+    </div>
+</div>
+
+<div class="chips">
+    <a asp-action="Kurslar" class="chip @(Model.SelectedBranchId == null ? "active" : "")">Tümü</a>
+    @foreach (var b in Model.Branches)
+    {
+        <a asp-action="Kurslar" asp-route-branchId="@b.Id"
+           class="chip @(Model.SelectedBranchId == b.Id ? "active" : "")">@b.Ad</a>
+    }
+</div>
+
+@if (Model.Courses.Count == 0)
+{
+    <div class="card muted">Bu branşta şu an aktif kurs bulunmuyor.</div>
+}
+else
+{
+    <div class="grid courses-grid">
+        @foreach (var c in Model.Courses)
+        {
+            var kayitli = Model.EnrollmentCounts.GetValueOrDefault(c.Id);
+            var dolu = kayitli >= c.Kontenjan;
+            var yuzde = c.Kontenjan > 0 ? Math.Min(100, (int)Math.Round(kayitli * 100.0 / c.Kontenjan)) : 0;
+            var benKayitli = Model.MyCourseIds.Contains(c.Id);
+
+            <article class="card course-card">
+                <div class="between">
+                    <span class="badge adm">@c.Branch?.Ad</span>
+                    @if (benKayitli)
+                    {
+                        <span class="badge ok">Kayıtlısın</span>
+                    }
+                    else if (dolu)
+                    {
+                        <span class="badge err">Dolu</span>
+                    }
+                </div>
+
+                <h3>@c.KursAdi</h3>
+                <div class="tiny muted">
+                    <div>Eğitmen: <strong>@(c.EgitmenAdi ?? "Belirtilmedi")</strong></div>
+                    <div>Gün / Saat: @(c.GunSaat ?? "Planlanıyor")</div>
+                </div>
+
+                <div>
+                    <div class="between tiny">
+                        <span class="muted">Kontenjan</span>
+                        <strong>@kayitli / @c.Kontenjan</strong>
+                    </div>
+                    <div class="progress">
+                        <div class="progress-fill @(dolu ? "full" : "")" style="width:@yuzde%"></div>
+                    </div>
+                </div>
+
+                <div style="margin-top:auto; padding-top:6px;">
+                    @if (!giris)
+                    {
+                        <a class="btn small" asp-controller="Account" asp-action="Login">Kayıt için Giriş Yap</a>
+                    }
+                    else if (benKayitli)
+                    {
+                        <form method="post" asp-action="KursIptal" class="inline"
+                              onsubmit="return confirm('Kurs kaydınız iptal edilsin mi?')">
+                            <input type="hidden" name="courseId" value="@c.Id" />
+                            <input type="hidden" name="branchId" value="@Model.SelectedBranchId" />
+                            <button class="btn small ghost">Kaydı İptal Et</button>
+                        </form>
+                    }
+                    else if (dolu)
+                    {
+                        <button type="button" class="btn small ghost" disabled>Kontenjan Dolu</button>
+                    }
+                    else
+                    {
+                        <form method="post" asp-action="KursKayit" class="inline">
+                            <input type="hidden" name="courseId" value="@c.Id" />
+                            <input type="hidden" name="branchId" value="@Model.SelectedBranchId" />
+                            <button class="btn small">Kursa Kayıt Ol</button>
+                        </form>
+                    }
+                </div>
+            </article>
+        }
+    </div>
+}

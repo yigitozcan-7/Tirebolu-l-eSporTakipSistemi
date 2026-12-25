@@ -1,0 +1,91 @@
+﻿@model TireboluSpor.Controllers.MaclarVm
+@{
+    ViewData["Title"] = "Maçlar & Takımlar";
+}
+
+<h1>Maçlar &amp; Takımlar</h1>
+<p class="tiny muted" style="margin:0 0 20px;">Planlanan karşılaşmalar, skorlar ve ilçe spor kulüplerinin kadroları.</p>
+
+<section>
+    <h2>Maç Takvimi</h2>
+    @if (Model.Matches.Count == 0)
+    {
+        <div class="card muted">Henüz planlanmış maç bulunmuyor.</div>
+    }
+    else
+    {
+        <div class="grid matches-grid">
+            @foreach (var m in Model.Matches)
+            {
+                var cls = m.Durum == "tamamlandi" ? "ok" : m.Durum == "ertelendi" ? "err" : "warn";
+                var durumMetin = m.Durum switch
+                {
+                    "tamamlandi" => "Tamamlandı",
+                    "ertelendi" => "Ertelendi",
+                    _ => "Planlandı"
+                };
+                var evSahibi = (m.EvSahibi?.TakimAdi ?? "Ev Sahibi").Replace("-", "\u2011");
+                var deplasman = (m.Deplasman?.TakimAdi ?? "Deplasman").Replace("-", "\u2011");
+
+                <article class="card">
+                    <div class="between">
+                        <span class="badge">@m.Branch?.Ad</span>
+                        <span class="badge @cls">@durumMetin</span>
+                    </div>
+                    <div class="match-teams">
+                        <strong>@evSahibi</strong>
+                        <span class="vs">@(string.IsNullOrWhiteSpace(m.Skor) ? "VS" : m.Skor)</span>
+                        <strong>@deplasman</strong>
+                    </div>
+                    <div class="between tiny muted" style="border-top:1px solid var(--line); padding-top:8px;">
+                        <span>@m.MacTarihi.ToString("dd.MM.yyyy HH:mm")</span>
+                        <span>@(m.SahaVeyaSalon ?? "Saha belirtilmedi")</span>
+                    </div>
+                </article>
+            }
+        </div>
+    }
+</section>
+
+<section class="sec">
+    <h2>Takımlar ve Kadrolar</h2>
+    @if (Model.Teams.Count == 0)
+    {
+        <div class="card muted">Kayıtlı takım bulunmuyor.</div>
+    }
+    else
+    {
+        <div class="grid courses-grid">
+            @foreach (var t in Model.Teams)
+            {
+                var kadro = Model.Members.Where(x => x.TeamId == t.Id).ToList();
+                var takimAdi = (t.TakimAdi ?? "").Replace("-", "\u2011");
+
+                <article class="card">
+                    <div class="between" style="margin-bottom:6px;">
+                        <h3>@takimAdi</h3>
+                        <span class="badge adm">@t.Branch?.Ad</span>
+                    </div>
+                    <p class="tiny muted" style="margin:0 0 10px;">Antrenör: <strong>@(t.Antrenor ?? "Belirtilmedi")</strong></p>
+
+                    @if (kadro.Count == 0)
+                    {
+                        <p class="tiny muted" style="margin:0;">Kadro henüz eklenmemiş.</p>
+                    }
+                    else
+                    {
+                        <ul class="clean-list tiny">
+                            @foreach (var u in kadro)
+                            {
+                                <li>
+                                    <span>@(u.FormaNo != null ? $"#{u.FormaNo} " : "")<strong>@u.AdSoyad</strong></span>
+                                    <span class="muted">@(u.Pozisyon ?? "-")</span>
+                                </li>
+                            }
+                        </ul>
+                    }
+                </article>
+            }
+        </div>
+    }
+</section>

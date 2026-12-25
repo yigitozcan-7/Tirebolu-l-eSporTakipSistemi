@@ -1,31 +1,53 @@
 @model List<User>
 @{
     ViewData["Title"] = "Kullanıcılar";
+    var me = ViewBag.Me is int m ? m : 0;
 }
 <p><a asp-action="Index">← Admin Paneli</a></p>
 <h1>Kullanıcılar</h1>
-<div class="tablewrap">
-<table>
-    <thead><tr><th>#</th><th>Ad Soyad</th><th>E-posta</th><th>Rol</th><th>Tema</th><th>Durum</th><th></th></tr></thead>
-    <tbody>
-    @foreach (var u in Model)
+
+<form method="get" asp-action="Users" class="row" style="margin-bottom:14px;">
+    <input type="text" name="q" value="@ViewBag.Q" placeholder="Ad soyad veya e-posta ara..." style="min-width:260px;" />
+    <button class="btn small">Ara</button>
+    @if (!string.IsNullOrWhiteSpace(ViewBag.Q as string))
     {
-        <tr>
-            <td>@u.Id</td>
-            <td>@u.AdSoyad</td>
-            <td>@u.Email</td>
-            <td><span class="badge @(u.Rol == "admin" ? "adm" : "")">@u.Rol</span></td>
-            <td>@u.TemaTercihi</td>
-            <td>@(u.AktifMi ? "Aktif" : "Pasif")</td>
-            <td>
-                <form method="post" asp-action="ToggleActive" asp-route-id="@u.Id" class="inline"
-                      onsubmit="return confirm('Kullanıcı durumu değiştirilsin mi?')">
-                    <button class="btn small ghost">@(u.AktifMi ? "Pasife al" : "Aktifleştir")</button>
-                </form>
-            </td>
-        </tr>
+        <a class="btn small ghost" asp-action="Users">Temizle</a>
     }
-    </tbody>
-</table>
+</form>
+
+<div class="tablewrap">
+    <table>
+        <thead><tr><th>#</th><th>Ad Soyad</th><th>E-posta</th><th>Rol</th><th>Tema</th><th>Durum</th><th>İşlemler</th></tr></thead>
+        <tbody>
+            @foreach (var u in Model)
+            {
+                <tr>
+                    <td>@u.Id</td>
+                    <td>@u.AdSoyad @(u.Id == me ? "(Sen)" : "")</td>
+                    <td>@u.Email</td>
+                    <td><span class="badge @(u.Rol == "admin" ? "adm" : "")">@u.Rol</span></td>
+                    <td>@u.TemaTercihi</td>
+                    <td><span class="badge @(u.AktifMi ? "ok" : "err")">@(u.AktifMi ? "Aktif" : "Pasif")</span></td>
+                    <td class="actions">
+                        @if (u.Id != me)
+                        {
+                            <form method="post" asp-action="ToggleActive" asp-route-id="@u.Id" class="inline"
+                                  onsubmit="return confirm('Kullanıcı durumu değiştirilsin mi?')">
+                                <button class="btn small ghost">@(u.AktifMi ? "Pasife al" : "Aktifleştir")</button>
+                            </form>
+                        }
+                        <details class="inline-details">
+                            <summary class="btn small ghost">Şifre Sıfırla</summary>
+                            <form method="post" asp-action="ResetUserPassword" class="row mini-form">
+                                <input type="hidden" name="id" value="@u.Id" />
+                                <input type="password" name="yeniSifre" minlength="6" required placeholder="Yeni şifre (6+)" autocomplete="new-password" />
+                                <button class="btn small">Kaydet</button>
+                            </form>
+                        </details>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
 </div>
 <p class="muted tiny">Rol değiştirmek için <a asp-action="RoleRequests">Yetki Talepleri</a> sayfasını kullanın.</p>

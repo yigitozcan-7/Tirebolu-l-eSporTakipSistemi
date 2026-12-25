@@ -1,0 +1,133 @@
+﻿@model TireboluSpor.Controllers.AntrenmanlarVm
+@{
+    ViewData["Title"] = "Antrenman & Randevu";
+    var giris = User.Identity?.IsAuthenticated == true;
+    var varsayilanTarih = DateTime.Now.AddDays(1).ToString("yyyy-MM-ddTHH:00");
+}
+
+<h1>Antrenman &amp; Randevu</h1>
+<p class="tiny muted" style="margin:0 0 18px;">Salon ve antrenman randevusu oluşturabilir, mevcut randevularınızı takip edebilirsiniz.</p>
+
+<div class="split-2">
+    <section class="card">
+        <h2>Yeni Randevu Al</h2>
+        @if (!giris)
+        {
+            <p class="muted tiny">Antrenman randevusu oluşturmak için giriş yapmalısınız.</p>
+            <a class="btn small" asp-controller="Account" asp-action="Login">Giriş Yap</a>
+        }
+        else
+        {
+            <form method="post" asp-action="RandevuAl" class="stack">
+                <label>
+                    Branş
+                    <select name="branchId" id="randevuBrans" required>
+                        @foreach (var b in Model.Branches)
+                        {
+                            <option value="@b.Id">@b.Ad</option>
+                        }
+                    </select>
+                </label>
+
+                <label>
+                    Kurs (İsteğe bağlı)
+                    <select name="courseId" id="randevuKurs">
+                        <option value="">— Bireysel Antrenman / Genel —</option>
+                        @foreach (var c in Model.Courses)
+                        {
+                            <option value="@c.Id" data-branch="@c.BranchId">@c.Branch?.Ad · @c.KursAdi</option>
+                        }
+                    </select>
+                </label>
+
+                <label>
+                    Tarih ve Saat
+                    <input type="datetime-local" name="randevuTarihi" value="@varsayilanTarih" required />
+                </label>
+
+                <label>
+                    Not (İsteğe bağlı)
+                    <input type="text" name="notAciklama" maxlength="255" placeholder="Örn: Salon girişi veya bireysel çalışma" />
+                </label>
+
+                <button class="btn">Randevu Oluştur</button>
+            </form>
+        }
+    </section>
+
+    <section class="card">
+        <h2>Randevularım</h2>
+        @if (!giris)
+        {
+            <p class="muted tiny">Kayıtlı randevularınızı görmek için giriş yapın.</p>
+        }
+        else if (Model.MyAppointments.Count == 0)
+        {
+            <p class="muted tiny">Henüz oluşturulmuş bir randevunuz yok.</p>
+        }
+        else
+        {
+            <ul class="clean-list">
+                @foreach (var a in Model.MyAppointments)
+                {
+                    var cls = a.Durum == "onaylandi" ? "ok" : a.Durum == "iptal" ? "err" : "warn";
+                    var durumMetin = a.Durum switch
+                    {
+                        "onaylandi" => "Onaylandı",
+                        "iptal" => "İptal",
+                        _ => "Bekliyor"
+                    };
+                    <li>
+                        <div>
+                            <strong>@a.Branch?.Ad @(a.Course != null ? $"– {a.Course.KursAdi}" : "")</strong>
+                            <div class="tiny muted">
+                                @a.RandevuTarihi.ToString("dd.MM.yyyy HH:mm")
+                                @(string.IsNullOrWhiteSpace(a.NotAciklama) ? "" : $" · {a.NotAciklama}")
+                            </div>
+                        </div>
+                        <div class="row">
+                            <span class="badge @cls">@durumMetin</span>
+                            @if (a.Durum != "iptal")
+                            {
+                                <form method="post" asp-action="RandevuIptal" class="inline"
+                                      onsubmit="return confirm('Bu randevuyu iptal etmek istiyor musunuz?')">
+                                    <input type="hidden" name="id" value="@a.Id" />
+                                    <button class="btn small ghost">İptal</button>
+                                </form>
+                            }
+                        </div>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+</div>
+
+<script>
+    (function() {
+        const brans = document.getElementById('randevuBrans');
+        const kurs = document.getElementById('randevuKurs');
+        if (!brans || !kurs) return;
+
+        const tumKurslar = Array.from(kurs.options).slice(1).map(o => ({
+            value: o.value,
+            text: o.textContent,
+            branch: o.dataset.branch
+        }));
+
+        function filtrele() {
+            const secili = brans.value;
+            const onceki = kurs.value;
+            kurs.length = 1;
+            tumKurslar
+                .filter(k => k.branch === secili)
+                .forEach(k => kurs.add(new Option(k.text, k.value)));
+            if (Array.from(kurs.options).some(o => o.value === onceki)) {
+                kurs.value = onceki;
+            }
+        }
+
+        brans.addEventListener('change', filtrele);
+        filtrele();
+    })();
+</script>
