@@ -1,0 +1,59 @@
+﻿@model List<Appointment>
+@{
+    ViewData["Title"] = "Randevu Onayları";
+    var filtre = ViewBag.Durum as string;
+}
+<p><a asp-action="Index">← Admin Paneli</a></p>
+<h1>Randevu Onayları</h1>
+
+<div class="chips">
+    <a asp-action="Appointments" class="chip @(string.IsNullOrEmpty(filtre) ? "active" : "")">Tümü</a>
+    <a asp-action="Appointments" asp-route-durum="bekliyor" class="chip @(filtre == "bekliyor" ? "active" : "")">Bekleyen</a>
+    <a asp-action="Appointments" asp-route-durum="onaylandi" class="chip @(filtre == "onaylandi" ? "active" : "")">Onaylanan</a>
+    <a asp-action="Appointments" asp-route-durum="iptal" class="chip @(filtre == "iptal" ? "active" : "")">İptal</a>
+</div>
+
+<div class="tablewrap">
+    <table>
+        <thead><tr><th>#</th><th>Üye</th><th>Branş / Kurs</th><th>Tarih</th><th>Not</th><th>Durum</th><th>İşlem</th></tr></thead>
+        <tbody>
+            @if (Model.Count == 0)
+            {
+                <tr><td colspan="7" class="muted">Bu filtreye uygun randevu bulunamadı.</td></tr>
+            }
+            @foreach (var a in Model)
+            {
+                var cls = a.Durum == "onaylandi" ? "ok" : a.Durum == "iptal" ? "err" : "warn";
+                var txt = a.Durum switch { "onaylandi" => "Onaylandı", "iptal" => "İptal", _ => "Bekliyor" };
+                <tr>
+                    <td>@a.Id</td>
+                    <td>@a.User?.AdSoyad<div class="tiny muted">@a.User?.Email</div></td>
+                    <td>@a.Branch?.Ad @(a.Course != null ? $"– {a.Course.KursAdi}" : "")</td>
+                    <td>@a.RandevuTarihi.ToString("dd.MM.yyyy HH:mm")</td>
+                    <td class="tiny">@(a.NotAciklama ?? "-")</td>
+                    <td><span class="badge @cls">@txt</span></td>
+                    <td class="actions">
+                        @if (a.Durum != "onaylandi")
+                        {
+                            <form method="post" asp-action="AppointmentStatus" class="inline">
+                                <input type="hidden" name="id" value="@a.Id" />
+                                <input type="hidden" name="durum" value="onaylandi" />
+                                <input type="hidden" name="filtre" value="@filtre" />
+                                <button class="btn small">Onayla</button>
+                            </form>
+                        }
+                        @if (a.Durum != "iptal")
+                        {
+                            <form method="post" asp-action="AppointmentStatus" class="inline">
+                                <input type="hidden" name="id" value="@a.Id" />
+                                <input type="hidden" name="durum" value="iptal" />
+                                <input type="hidden" name="filtre" value="@filtre" />
+                                <button class="btn small ghost">İptal</button>
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

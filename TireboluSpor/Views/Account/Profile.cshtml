@@ -1,0 +1,86 @@
+﻿@model TireboluSpor.Controllers.ProfileVm
+@{
+    ViewData["Title"] = "Hesabım";
+}
+<h1>Hesabım</h1>
+<p class="tiny muted" style="margin:0 0 18px;">@Model.User.Email · Rol: <span class="badge @(Model.User.Rol == "admin" ? "adm" : "")">@Model.User.Rol</span></p>
+
+<div class="split-2" style="margin-bottom:20px;">
+    <section class="card">
+        <h2>Profil Bilgileri</h2>
+        <form method="post" asp-action="UpdateProfile" class="stack">
+            <label>Ad Soyad <input type="text" name="adSoyad" value="@Model.User.AdSoyad" required minlength="3" maxlength="100" /></label>
+            <button class="btn small">Bilgileri Kaydet</button>
+        </form>
+    </section>
+
+    <section class="card">
+        <h2>Şifre Değiştir</h2>
+        <form method="post" asp-action="ChangePassword" class="stack">
+            <label>Mevcut şifre <input type="password" name="mevcutSifre" required autocomplete="current-password" /></label>
+            <label>Yeni şifre (en az 6 karakter) <input type="password" name="yeniSifre" required minlength="6" autocomplete="new-password" /></label>
+            <label>Yeni şifre tekrar <input type="password" name="yeniSifre2" required minlength="6" autocomplete="new-password" /></label>
+            <button class="btn small">Şifreyi Değiştir</button>
+        </form>
+    </section>
+</div>
+
+<div class="split-2">
+    <section class="card">
+        <div class="between" style="margin-bottom:10px;">
+            <h2 style="margin:0;">Kayıtlı Kurslarım (@Model.Enrollments.Count)</h2>
+            <a class="tiny" asp-controller="Home" asp-action="Kurslar">Kurslara git →</a>
+        </div>
+        @if (Model.Enrollments.Count == 0)
+        {
+            <p class="tiny muted" style="margin:0;">Henüz kayıtlı olduğunuz bir kurs yok.</p>
+        }
+        else
+        {
+            <ul class="clean-list">
+                @foreach (var e in Model.Enrollments)
+                {
+                    <li>
+                        <div>
+                            <strong>@e.Course?.KursAdi</strong>
+                            <div class="tiny muted">@e.Course?.Branch?.Ad · @(e.Course?.GunSaat ?? "Saat planlanıyor")</div>
+                        </div>
+                        <form method="post" asp-controller="Home" asp-action="KursIptal" class="inline"
+                              onsubmit="return confirm('Kurs kaydınız iptal edilsin mi?')">
+                            <input type="hidden" name="courseId" value="@e.CourseId" />
+                            <button class="btn small ghost">İptal</button>
+                        </form>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+
+    <section class="card">
+        <div class="between" style="margin-bottom:10px;">
+            <h2 style="margin:0;">Randevularım (@Model.Appointments.Count)</h2>
+            <a class="tiny" asp-controller="Home" asp-action="Antrenmanlar">Randevu al →</a>
+        </div>
+        @if (Model.Appointments.Count == 0)
+        {
+            <p class="tiny muted" style="margin:0;">Henüz oluşturulmuş randevunuz yok.</p>
+        }
+        else
+        {
+            <ul class="clean-list">
+                @foreach (var a in Model.Appointments)
+                {
+                    var cls = a.Durum == "onaylandi" ? "ok" : a.Durum == "iptal" ? "err" : "warn";
+                    var txt = a.Durum switch { "onaylandi" => "Onaylandı", "iptal" => "İptal", _ => "Bekliyor" };
+                    <li>
+                        <div>
+                            <strong>@a.Branch?.Ad @(a.Course != null ? $"– {a.Course.KursAdi}" : "")</strong>
+                            <div class="tiny muted">@a.RandevuTarihi.ToString("dd.MM.yyyy HH:mm")</div>
+                        </div>
+                        <span class="badge @cls">@txt</span>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+</div>

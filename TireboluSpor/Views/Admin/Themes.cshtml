@@ -26,7 +26,7 @@
             {
                 <form method="post" asp-action="ThemeDelete" asp-route-id="@t.Id"
                       onsubmit="return confirm('Tema silinsin mi?')">
-                    <button class="btn small ghost">Sil</button>
+                    <button class="btn small ghost" style="color:@t.YaziRenk;border-color:@t.YaziRenk">Sil</button>
                 </form>
             }
         </div>

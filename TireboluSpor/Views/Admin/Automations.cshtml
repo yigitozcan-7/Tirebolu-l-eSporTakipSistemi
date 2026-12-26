@@ -1,0 +1,66 @@
+﻿@model TireboluSpor.Controllers.AdminAutomationsVm
+@{
+    ViewData["Title"] = "Otomasyonlar";
+    var e = Model.Edit;
+}
+<p><a asp-action="Index">← Admin Paneli</a></p>
+<h1>Otomasyon Kuralları</h1>
+<p class="tiny muted" style="margin:0 0 16px;">
+    Not: Bu ekran <code>automations</code> tablosundaki kural kayıtlarını yönetir. Kritik stok logunu üreten
+    <code>trg_kritik_stok_uyarisi</code> veritabanı tetikleyicisi her stok düşüşünde doğrudan çalışır.
+</p>
+
+<section class="card">
+    <h2>@(e == null ? "Yeni Kural Ekle" : "Kural Düzenle: " + e.KuralAdi)</h2>
+    <form method="post" asp-action="AutomationSave" class="row">
+        <input type="hidden" name="id" value="@(e?.Id ?? 0)" />
+        <label>Kural adı <input type="text" name="kuralAdi" value="@e?.KuralAdi" required maxlength="120" /></label>
+        <label>Tetikleyici <input type="text" name="tetikleyici" value="@e?.Tetikleyici" required maxlength="80" placeholder="stok_guncelleme" /></label>
+        <label>Koşul <input type="text" name="kosulIfadesi" value="@e?.KosulIfadesi" maxlength="255" placeholder="adet <= kritik_sinir" /></label>
+        <label>Aksiyon <input type="text" name="aksiyon" value="@e?.Aksiyon" required maxlength="120" placeholder="admine_bildirim" /></label>
+        <label>
+            API (isteğe bağlı)
+            <select name="apiProviderId">
+                <option value="">— Yok —</option>
+                @foreach (var api in Model.Apis)
+                {
+                    <option value="@api.Id" selected="@(e?.ApiProviderId == api.Id)">@api.SaglayiciAdi</option>
+                }
+            </select>
+        </label>
+        <label class="check"><input type="checkbox" name="aktif" value="true" checked="@(e?.AktifMi ?? true)" /> Aktif</label>
+        <div class="row">
+            <button class="btn small">Kaydet</button>
+            @if (e != null)
+            {
+                <a class="btn small ghost" asp-action="Automations">Vazgeç</a>
+            }
+        </div>
+    </form>
+</section>
+
+<div class="tablewrap">
+    <table>
+        <thead><tr><th>#</th><th>Kural Adı</th><th>Tetikleyici</th><th>Koşul</th><th>Aksiyon</th><th>API</th><th>Durum</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var a in Model.Automations)
+            {
+                <tr>
+                    <td>@a.Id</td>
+                    <td><strong>@a.KuralAdi</strong></td>
+                    <td><code>@a.Tetikleyici</code></td>
+                    <td>@(a.KosulIfadesi ?? "-")</td>
+                    <td><code>@a.Aksiyon</code></td>
+                    <td>@(a.ApiProvider?.SaglayiciAdi ?? "-")</td>
+                    <td><span class="badge @(a.AktifMi ? "ok" : "err")">@(a.AktifMi ? "Aktif" : "Pasif")</span></td>
+                    <td class="actions">
+                        <a class="btn small ghost" asp-action="Automations" asp-route-editId="@a.Id">Düzenle</a>
+                        <form method="post" asp-action="AutomationToggle" asp-route-id="@a.Id" class="inline">
+                            <button class="btn small ghost">@(a.AktifMi ? "Pasife al" : "Aktifleştir")</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

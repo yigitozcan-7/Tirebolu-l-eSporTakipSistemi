@@ -1,0 +1,108 @@
+﻿@model TireboluSpor.Controllers.StockVm
+@{
+    ViewData["Title"] = "Stok Takibi";
+    var e = Model.Edit;
+}
+<p><a asp-action="Index">← Admin Paneli</a></p>
+<h1>Stok Takibi</h1>
+
+<div class="split-2" style="margin-bottom:20px;">
+    <section class="card">
+        <h2>@(e == null ? "Yeni Ürün Ekle" : "Ürün Düzenle: " + e.UrunAdi)</h2>
+        <form method="post" asp-action="StockSave" class="stack">
+            <input type="hidden" name="id" value="@(e?.Id ?? 0)" />
+            <label>Ürün adı <input type="text" name="urunAdi" value="@e?.UrunAdi" required maxlength="120" /></label>
+            <label>Kategori <input type="text" name="kategori" value="@e?.Kategori" maxlength="80" placeholder="Örn: Top, Koruyucu Ekipman" /></label>
+            @if (e == null)
+            {
+                <label>Başlangıç adedi <input type="number" name="adet" value="0" min="0" required /></label>
+            }
+            else
+            {
+                <input type="hidden" name="adet" value="@e.Adet" />
+                <p class="tiny muted" style="margin:0;">Mevcut adet: <strong>@e.Adet</strong> (güncellemek için sağdaki Giriş/Çıkış formunu kullanın).</p>
+            }
+            <label>Kritik sınır <input type="number" name="kritikSinir" value="@(e?.KritikSinir ?? 5)" min="0" required /></label>
+            <div class="row">
+                <button class="btn small">Kaydet</button>
+                @if (e != null)
+                {
+                    <a class="btn small ghost" asp-action="Stock">Vazgeç</a>
+                }
+            </div>
+        </form>
+    </section>
+
+    <section class="card">
+        <h2>Stok Giriş / Çıkış</h2>
+        <form method="post" asp-action="StockMove" class="stack">
+            <label>
+                Ürün
+                <select name="stockItemId" required>
+                    @foreach (var item in Model.Items)
+                    {
+                        <option value="@item.Id">@item.UrunAdi (Mevcut: @item.Adet)</option>
+                    }
+                </select>
+            </label>
+            <label>
+                İşlem tipi
+                <select name="hareketTipi">
+                    <option value="giris">Giriş (+)</option>
+                    <option value="cikis">Çıkış (−)</option>
+                </select>
+            </label>
+            <label>Miktar <input type="number" name="miktar" value="1" min="1" required /></label>
+            <label>Açıklama <input type="text" name="aciklama" maxlength="255" placeholder="Örn: Antrenman için salona verildi" /></label>
+            <button class="btn small">Hareketi Kaydet</button>
+        </form>
+    </section>
+</div>
+
+<h2>Ürünler (@Model.Items.Count)</h2>
+<div class="tablewrap" style="margin-bottom:24px;">
+    <table>
+        <thead><tr><th>#</th><th>Ürün</th><th>Kategori</th><th>Adet</th><th>Kritik Sınır</th><th>Durum</th><th>Güncelleme</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var s in Model.Items)
+            {
+                var kritik = s.Adet <= s.KritikSinir;
+                <tr class="@(kritik ? "row-warn" : "")">
+                    <td>@s.Id</td>
+                    <td><strong>@s.UrunAdi</strong></td>
+                    <td>@(s.Kategori ?? "-")</td>
+                    <td><strong>@s.Adet</strong></td>
+                    <td>@s.KritikSinir</td>
+                    <td><span class="badge @(kritik ? "err" : "ok")">@(kritik ? "Kritik" : "Yeterli")</span></td>
+                    <td class="tiny muted">@s.GuncellemeTarihi.ToString("dd.MM.yyyy HH:mm")</td>
+                    <td class="actions">
+                        <a class="btn small ghost" asp-action="Stock" asp-route-editId="@s.Id">Düzenle</a>
+                        <form method="post" asp-action="StockDelete" asp-route-id="@s.Id" class="inline"
+                              onsubmit="return confirm('Ürün silinsin mi?')">
+                            <button class="btn small ghost">Sil</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<h2>Son Stok Hareketleri</h2>
+<div class="tablewrap">
+    <table>
+        <thead><tr><th>Tarih</th><th>Ürün</th><th>Tip</th><th>Miktar</th><th>Açıklama</th></tr></thead>
+        <tbody>
+            @foreach (var m in Model.Movements)
+            {
+                <tr>
+                    <td>@m.Tarih.ToString("dd.MM.yyyy HH:mm")</td>
+                    <td>@(m.StockItem?.UrunAdi ?? $"#{m.StockItemId}")</td>
+                    <td><span class="badge @(m.HareketTipi == "giris" ? "ok" : "warn")">@(m.HareketTipi == "giris" ? "Giriş" : "Çıkış")</span></td>
+                    <td>@m.Miktar</td>
+                    <td>@(m.Aciklama ?? "-")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

@@ -1,40 +1,59 @@
-@model List<Branch>
+﻿@model TireboluSpor.Controllers.HomeIndexVm
 @{
     ViewData["Title"] = "Ana Sayfa";
-    var w = ViewBag.Weather as WeatherResult;
+    var giris = User.Identity?.IsAuthenticated == true;
 }
-<h1>Tirebolu Gençlik Merkezi</h1>
-<p class="muted">Kurslar, randevular, stok ve maç takvimi tek yerde.</p>
 
-<section class="card weather">
-    <h2>Tirebolu Hava Durumu</h2>
-    @if (w == null || !w.Ok)
-    {
-        <p class="muted">@(w?.Error ?? "Hava durumu şu an yok.")</p>
-    }
-    else if (w.Temp != null)
-    {
-        <p class="big">@w.Temp?.ToString("0.#") °C <span class="muted">@w.Description</span></p>
-        @if (w.Wind != null)
-        {
-            <p class="muted">Rüzgâr: @w.Wind?.ToString("0.#") km/sa</p>
-        }
-        <p class="tiny muted">Kaynak: @w.Provider</p>
-    }
-    else
-    {
-        <p class="tiny muted">Kaynak: @w.Provider (biçim tanınmadı)</p>
-        <pre class="raw">@w.Raw</pre>
-    }
+<section class="welcome-card">
+    <span class="eyebrow">Tirebolu Gençlik ve Spor</span>
+    <h1>@(giris ? $"Hoş geldin, {User.Identity!.Name}" : "Tirebolu İlçe Spor Takip Sistemi")</h1>
+    <p class="muted">
+        Kurs başvuruları, antrenman randevuları ve ilçe maç takvimini sol üstteki menüden veya aşağıdaki hızlı bölümlerden kolayca yönetin.
+    </p>
+    <div class="row" style="margin-top:16px;">
+        <a asp-action="Kurslar" class="btn">Kursları Gör</a>
+        <a asp-action="Antrenmanlar" class="btn ghost">Antrenman Randevusu Al</a>
+    </div>
 </section>
 
-<h2>Spor Branşları</h2>
-<div class="grid">
-    @foreach (var b in Model)
-    {
-        <div class="card">
-            <h3>@b.Ad</h3>
-            <p class="muted">@b.Aciklama</p>
+<section class="quick-grid">
+    <a asp-action="Kurslar" class="card quick-card">
+        <div class="quick-top">
+            <span class="quick-label">Kurslar</span>
+            <span class="badge adm">@Model.KursSayisi aktif</span>
         </div>
-    }
-</div>
+        <p class="tiny muted">Branşlara göre açılan kursları inceleyin ve tek tıkla kayıt olun.</p>
+    </a>
+
+    <a asp-action="Antrenmanlar" class="card quick-card">
+        <div class="quick-top">
+            <span class="quick-label">Antrenman &amp; Randevu</span>
+            <span class="badge">Salon</span>
+        </div>
+        <p class="tiny muted">Antrenman saatlerini görüntüleyin, uygun gün ve saate randevu alın.</p>
+    </a>
+
+    <a asp-action="Maclar" class="card quick-card">
+        <div class="quick-top">
+            <span class="quick-label">Maçlar &amp; Takımlar</span>
+            <span class="badge">@Model.MacSayisi maç · @Model.TakimSayisi takım</span>
+        </div>
+        <p class="tiny muted">Güncel fikstürü, skorları ve ilçe takımlarının kadrolarını takip edin.</p>
+    </a>
+</section>
+
+<section class="sec">
+    <div class="section-head">
+        <h2>Spor Branşlarımız</h2>
+        <span class="tiny muted">Kurslarını görmek için bir branş seçin</span>
+    </div>
+    <div class="grid">
+        @foreach (var b in Model.Branches)
+        {
+            <a asp-action="Kurslar" asp-route-branchId="@b.Id" class="card branch-link">
+                <h3>@b.Ad</h3>
+                <p class="tiny muted">@(b.Aciklama ?? "Aktif spor branşı")</p>
+            </a>
+        }
+    </div>
+</section>

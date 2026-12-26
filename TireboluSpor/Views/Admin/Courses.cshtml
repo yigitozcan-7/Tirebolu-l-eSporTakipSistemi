@@ -1,0 +1,82 @@
+﻿@model TireboluSpor.Controllers.AdminCoursesVm
+@{
+    ViewData["Title"] = "Kurs Yönetimi";
+    var e = Model.Edit;
+}
+<p><a asp-action="Index">← Admin Paneli</a></p>
+<h1>Kurs Yönetimi</h1>
+
+<section class="card">
+    <h2>@(e == null ? "Yeni Kurs Ekle" : "Kursu Düzenle: " + e.KursAdi)</h2>
+    <form method="post" asp-action="CourseSave" class="row">
+        <input type="hidden" name="id" value="@(e?.Id ?? 0)" />
+        <label>
+            Branş
+            <select name="branchId" required>
+                @foreach (var b in Model.Branches)
+                {
+                    <option value="@b.Id" selected="@(e?.BranchId == b.Id)">@b.Ad</option>
+                }
+            </select>
+        </label>
+        <label>Kurs adı <input type="text" name="kursAdi" value="@e?.KursAdi" required maxlength="120" /></label>
+        <label>Eğitmen <input type="text" name="egitmenAdi" value="@e?.EgitmenAdi" maxlength="100" /></label>
+        <label>Kontenjan <input type="number" name="kontenjan" value="@(e?.Kontenjan ?? 20)" min="1" required style="width:90px;" /></label>
+        <label>Gün / Saat <input type="text" name="gunSaat" value="@e?.GunSaat" maxlength="100" placeholder="Salı - Perşembe 17:00" /></label>
+        <label class="check"><input type="checkbox" name="aktif" value="true" checked="@(e?.AktifMi ?? true)" /> Aktif</label>
+        <div class="row">
+            <button class="btn small">Kaydet</button>
+            @if (e != null)
+            {
+                <a class="btn small ghost" asp-action="Courses">Vazgeç</a>
+            }
+        </div>
+    </form>
+</section>
+
+<div class="tablewrap">
+    <table>
+        <thead><tr><th>#</th><th>Kurs</th><th>Branş</th><th>Eğitmen</th><th>Gün / Saat</th><th>Katılım</th><th>Durum</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var c in Model.Courses)
+            {
+                var katilimcilar = Model.Enrollments.Where(x => x.CourseId == c.Id).ToList();
+                <tr>
+                    <td>@c.Id</td>
+                    <td>
+                        <strong>@c.KursAdi</strong>
+                        @if (katilimcilar.Count > 0)
+                        {
+                            <details style="margin-top:4px;">
+                                <summary class="tiny" style="cursor:pointer; color:var(--ana);">Katılımcıları göster (@katilimcilar.Count)</summary>
+                                <ul class="clean-list tiny" style="margin-top:6px;">
+                                    @foreach (var k in katilimcilar)
+                                    {
+                                        <li>
+                                            <span>@k.User?.AdSoyad (@k.User?.Email)</span>
+                                            <form method="post" asp-action="CourseEnrollmentRemove" asp-route-id="@k.Id" class="inline"
+                                                  onsubmit="return confirm('Bu üye kurstan çıkarılsın mı?')">
+                                                <button class="btn small ghost">Çıkar</button>
+                                            </form>
+                                        </li>
+                                    }
+                                </ul>
+                            </details>
+                        }
+                    </td>
+                    <td>@c.Branch?.Ad</td>
+                    <td>@(c.EgitmenAdi ?? "-")</td>
+                    <td>@(c.GunSaat ?? "-")</td>
+                    <td><strong>@katilimcilar.Count</strong> / @c.Kontenjan</td>
+                    <td><span class="badge @(c.AktifMi ? "ok" : "err")">@(c.AktifMi ? "Aktif" : "Pasif")</span></td>
+                    <td class="actions">
+                        <a class="btn small ghost" asp-action="Courses" asp-route-editId="@c.Id">Düzenle</a>
+                        <form method="post" asp-action="CourseToggle" asp-route-id="@c.Id" class="inline">
+                            <button class="btn small ghost">@(c.AktifMi ? "Pasife al" : "Aktifleştir")</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

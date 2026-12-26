@@ -1,62 +1,150 @@
-@inject AppDbContext Db
+﻿@using TireboluSpor.Data
 @using Microsoft.EntityFrameworkCore
+@inject AppDbContext Db
 @{
-    // Çoklu tema: renkler themes tablosundan gelir, seçim çerezde tutulur.
     var temalar = await Db.Themes.AsNoTracking().Where(t => t.AktifMi).OrderBy(t => t.Id).ToListAsync();
     var secili = Context.Request.Cookies["tema"] ?? "light";
     var tema = temalar.FirstOrDefault(t => t.TemaAdi == secili) ?? temalar.FirstOrDefault();
     var ana = tema?.AnaRenk ?? "#1E88E5";
     var arka = tema?.ArkaPlanRenk ?? "#FFFFFF";
     var yazi = tema?.YaziRenk ?? "#212121";
+
+    var anaYazi = "#FFFFFF";
+    var hex = ana.TrimStart('#');
+    if (hex.Length == 6
+        && int.TryParse(hex.Substring(0, 2), System.Globalization.NumberStyles.HexNumber, null, out var r)
+        && int.TryParse(hex.Substring(2, 2), System.Globalization.NumberStyles.HexNumber, null, out var g)
+        && int.TryParse(hex.Substring(4, 2), System.Globalization.NumberStyles.HexNumber, null, out var b))
+    {
+        if ((0.299 * r + 0.587 * g + 0.114 * b) / 255.0 > 0.6)
+            anaYazi = "#111111";
+    }
+
     var giris = User.Identity?.IsAuthenticated == true;
     var adminMi = User.IsInRole("admin");
     var bu = Context.Request.Path + Context.Request.QueryString;
+
+    var ctrl = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var act = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
 }
 <!DOCTYPE html>
 <html lang="tr">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>@ViewData["Title"] - Tirebolu Gençlik Merkezi</title>
-    <style>@Html.Raw($":root{{--ana:{ana};--bg:{arka};--yazi:{yazi};}}")</style>
+    <title>@ViewData["Title"] - Tirebolu Spor</title>
+    <style>@Html.Raw($":root{{--ana:{ana};--ana-yazi:{anaYazi};--bg:{arka};--yazi:{yazi};}}")</style>
     <link rel="stylesheet" href="~/css/site.css" />
 </head>
 <body>
-    <header class="nav">
-        <a class="brand" asp-controller="Home" asp-action="Index">Tirebolu Gençlik Merkezi</a>
-        <nav>
-            <a asp-controller="Home" asp-action="Index">Ana Sayfa</a>
-            @if (adminMi)
-            {
-                <a asp-controller="Admin" asp-action="Index">Admin Paneli</a>
-                <a asp-controller="Admin" asp-action="RoleRequests">Yetki Talepleri</a>
-                <a asp-controller="Admin" asp-action="Logs">İşlem Logları</a>
-            }
-        </nav>
-        <div class="right">
-            <form id="temaForm" method="post" asp-controller="Account" asp-action="SetTheme" class="inline">
-                <input type="hidden" name="returnUrl" value="@bu" />
-                <select name="tema" onchange="document.getElementById('temaForm').submit()" aria-label="Tema">
-                    @foreach (var t in temalar)
-                    {
-                        <option value="@t.TemaAdi" selected="@(t.TemaAdi == tema?.TemaAdi)">@t.TemaAdi</option>
-                    }
-                </select>
-            </form>
+    <header class="topbar">
+        <div class="topbar-left">
+            <button type="button" class="icon-btn" id="menuOpenBtn" aria-label="Menüyü aç">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                    <line x1="3" y1="6" x2="21" y2="6" />
+                    <line x1="3" y1="12" x2="21" y2="12" />
+                    <line x1="3" y1="18" x2="21" y2="18" />
+                </svg>
+            </button>
+            <a class="brand" asp-controller="Home" asp-action="Index">
+                <span class="brand-dot"></span>
+                Tirebolu Spor
+            </a>
+        </div>
+
+        <div class="topbar-right">
+            <button type="button" class="theme-trigger" id="themeOpenBtn">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="13.5" cy="6.5" r="1.5" />
+                    <circle cx="17.5" cy="10.5" r="1.5" />
+                    <circle cx="8.5" cy="7.5" r="1.5" />
+                    <circle cx="6.5" cy="12.5" r="1.5" />
+                    <path d="M12 2a10 10 0 0 0 0 20 1.5 1.5 0 0 0 1.5-1.5c0-.4-.15-.75-.4-1a1.5 1.5 0 0 1 1.1-2.5H16a6 6 0 0 0 6-6c0-5-4.5-9-10-9Z" />
+                </svg>
+                <span>Tema</span>
+            </button>
+
             @if (giris)
             {
-                <span class="who">@User.Identity!.Name</span>
+                <a class="user-pill" asp-controller="Account" asp-action="Profile">@User.Identity!.Name</a>
                 <form method="post" asp-controller="Account" asp-action="Logout" class="inline">
-                    <button class="btn small">Çıkış</button>
+                    <button class="btn small ghost">Çıkış</button>
                 </form>
             }
             else
             {
-                <a class="btn small" asp-controller="Account" asp-action="Login">Giriş</a>
-                <a class="btn small ghost" asp-controller="Account" asp-action="Register">Kayıt</a>
+                <a class="btn small ghost" asp-controller="Account" asp-action="Login">Giriş</a>
+                <a class="btn small" asp-controller="Account" asp-action="Register">Kayıt Ol</a>
             }
         </div>
     </header>
+
+    <div class="overlay" id="drawerOverlay"></div>
+    <aside class="drawer" id="sideDrawer" aria-hidden="true">
+        <div class="drawer-head">
+            <strong>Menü</strong>
+            <button type="button" class="icon-btn" id="menuCloseBtn" aria-label="Menüyü kapat">✕</button>
+        </div>
+
+        <nav class="drawer-nav">
+            <a asp-controller="Home" asp-action="Index" class="@(ctrl == "Home" && act == "Index" ? "active" : "")">Ana Sayfa</a>
+            <a asp-controller="Home" asp-action="Kurslar" class="@(ctrl == "Home" && act == "Kurslar" ? "active" : "")">Kurslar</a>
+            <a asp-controller="Home" asp-action="Antrenmanlar" class="@(ctrl == "Home" && act == "Antrenmanlar" ? "active" : "")">Antrenman &amp; Randevu</a>
+            <a asp-controller="Home" asp-action="Maclar" class="@(ctrl == "Home" && act == "Maclar" ? "active" : "")">Maçlar &amp; Takımlar</a>
+            <a asp-controller="Home" asp-action="Kurumsal" class="@(ctrl == "Home" && act == "Kurumsal" ? "active" : "")">Program &amp; Kadro</a>
+
+            @if (giris)
+            {
+                <a asp-controller="Account" asp-action="Profile" class="@(ctrl == "Account" && act == "Profile" ? "active" : "")">Hesabım</a>
+            }
+
+            @if (adminMi)
+            {
+                <div class="drawer-sep"></div>
+                <div class="drawer-label">Yönetim</div>
+                <a asp-controller="Admin" asp-action="Index" class="@(ctrl == "Admin" && act == "Index" ? "active" : "")">Admin Özeti</a>
+                <a asp-controller="Admin" asp-action="Stock" class="@(ctrl == "Admin" && act == "Stock" ? "active" : "")">Stok Takibi</a>
+                <a asp-controller="Admin" asp-action="Appointments" class="@(ctrl == "Admin" && act == "Appointments" ? "active" : "")">Randevu Onayları</a>
+                <a asp-controller="Admin" asp-action="Courses" class="@(ctrl == "Admin" && act == "Courses" ? "active" : "")">Kurs Yönetimi</a>
+                <a asp-controller="Admin" asp-action="Matches" class="@(ctrl == "Admin" && act == "Matches" ? "active" : "")">Maç &amp; Takım</a>
+                <a asp-controller="Admin" asp-action="Automations" class="@(ctrl == "Admin" && act == "Automations" ? "active" : "")">Otomasyonlar</a>
+                <a asp-controller="Admin" asp-action="Users" class="@(ctrl == "Admin" && act == "Users" ? "active" : "")">Kullanıcılar</a>
+                <a asp-controller="Admin" asp-action="RoleRequests" class="@(ctrl == "Admin" && act == "RoleRequests" ? "active" : "")">Yetki Talepleri</a>
+                <a asp-controller="Admin" asp-action="Logs" class="@(ctrl == "Admin" && act == "Logs" ? "active" : "")">İşlem Kayıtları</a>
+                <a asp-controller="Admin" asp-action="Api" class="@(ctrl == "Admin" && act == "Api" ? "active" : "")">API Yönetimi</a>
+                <a asp-controller="Admin" asp-action="Themes" class="@(ctrl == "Admin" && act == "Themes" ? "active" : "")">Temalar</a>
+            }
+        </nav>
+    </aside>
+
+    <div class="overlay" id="themeOverlay"></div>
+    <div class="theme-modal" id="themeModal" role="dialog" aria-modal="true" aria-labelledby="themeTitle">
+        <div class="modal-head">
+            <strong id="themeTitle">Tema Seç</strong>
+            <button type="button" class="icon-btn" id="themeCloseBtn" aria-label="Kapat">✕</button>
+        </div>
+        <p class="tiny muted" style="margin:0 0 12px;">Görünümü anında değiştirmek için bir tema seçin.</p>
+        <form method="post" asp-controller="Account" asp-action="SetTheme" class="theme-list">
+            <input type="hidden" name="returnUrl" value="@bu" />
+            @foreach (var t in temalar)
+            {
+                var aktif = t.TemaAdi == tema?.TemaAdi;
+                <button type="submit" name="tema" value="@t.TemaAdi" class="theme-option @(aktif ? "active" : "")">
+                    <span class="swatches">
+                        <span style="background:@t.ArkaPlanRenk"></span>
+                        <span style="background:@t.AnaRenk"></span>
+                        <span style="background:@t.YaziRenk"></span>
+                    </span>
+                    <span class="theme-label">@t.TemaAdi</span>
+                    @if (aktif)
+                    {
+                        <span class="badge adm">Aktif</span>
+                    }
+                </button>
+            }
+        </form>
+    </div>
+
     <main class="container">
         @if (TempData["Mesaj"] != null)
         {
@@ -68,6 +156,41 @@
         }
         @RenderBody()
     </main>
-    <footer class="foot">Tirebolu İlçe Spor Takip Sistemi</footer>
+
+    <footer class="foot">Tirebolu Gençlik ve Spor İlçe Merkezi · 500 Kişilik Tribün · Açık Saatler: 08:00 – 23:00</footer>
+    <script>
+        (function () {
+            const drawer = document.getElementById('sideDrawer');
+            const drawerOverlay = document.getElementById('drawerOverlay');
+            const themeModal = document.getElementById('themeModal');
+            const themeOverlay = document.getElementById('themeOverlay');
+
+            function toggleDrawer(open = false) {
+                if (!drawer || !drawerOverlay) return;
+                drawer.classList.toggle('open', open);
+                drawerOverlay.classList.toggle('open', open);
+                drawer.setAttribute('aria-hidden', String(!open));
+            }
+
+            function toggleTheme(open = false) {
+                if (!themeModal || !themeOverlay) return;
+                themeModal.classList.toggle('open', open);
+                themeOverlay.classList.toggle('open', open);
+            }
+
+            document.getElementById('menuOpenBtn')?.addEventListener('click', () => { toggleTheme(false); toggleDrawer(true); });
+            document.getElementById('menuCloseBtn')?.addEventListener('click', () => toggleDrawer(false));
+            drawerOverlay?.addEventListener('click', () => toggleDrawer(false));
+
+            document.getElementById('themeOpenBtn')?.addEventListener('click', () => { toggleDrawer(false); toggleTheme(true); });
+            document.getElementById('themeCloseBtn')?.addEventListener('click', () => toggleTheme(false));
+            themeOverlay?.addEventListener('click', () => toggleTheme(false));
+
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') { toggleDrawer(false); toggleTheme(false); }
+            });
+        })();
+    </script>
+    
 </body>
 </html>
