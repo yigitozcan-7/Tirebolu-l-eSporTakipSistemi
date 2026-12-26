@@ -37,7 +37,6 @@
     <link rel="stylesheet" href="~/css/site.css" />
 </head>
 <body>
-
     <header class="topbar">
         <div class="topbar-left">
             <button type="button" class="icon-btn" id="menuOpenBtn" aria-label="Menüyü aç">
@@ -159,7 +158,6 @@
     </main>
 
     <footer class="foot">Tirebolu Gençlik ve Spor İlçe Merkezi · 500 Kişilik Tribün · Açık Saatler: 08:00 – 23:00</footer>
-
     <script>
         (function () {
             const drawer = document.getElementById('sideDrawer');
@@ -167,29 +165,32 @@
             const themeModal = document.getElementById('themeModal');
             const themeOverlay = document.getElementById('themeOverlay');
 
-            function toggleDrawer(open) {
+            function toggleDrawer(open = false) {
+                if (!drawer || !drawerOverlay) return;
                 drawer.classList.toggle('open', open);
                 drawerOverlay.classList.toggle('open', open);
                 drawer.setAttribute('aria-hidden', String(!open));
             }
 
-            function toggleTheme(open) {
+            function toggleTheme(open = false) {
+                if (!themeModal || !themeOverlay) return;
                 themeModal.classList.toggle('open', open);
                 themeOverlay.classList.toggle('open', open);
             }
 
-            document.getElementById('menuOpenBtn').addEventListener('click', () => { toggleTheme(false); toggleDrawer(true); });
-            document.getElementById('menuCloseBtn').addEventListener('click', () => toggleDrawer(false));
-            drawerOverlay.addEventListener('click', () => toggleDrawer(false));
+            document.getElementById('menuOpenBtn')?.addEventListener('click', () => { toggleTheme(false); toggleDrawer(true); });
+            document.getElementById('menuCloseBtn')?.addEventListener('click', () => toggleDrawer(false));
+            drawerOverlay?.addEventListener('click', () => toggleDrawer(false));
 
-            document.getElementById('themeOpenBtn').addEventListener('click', () => { toggleDrawer(false); toggleTheme(true); });
-            document.getElementById('themeCloseBtn').addEventListener('click', () => toggleTheme(false));
-            themeOverlay.addEventListener('click', () => toggleTheme(false));
+            document.getElementById('themeOpenBtn')?.addEventListener('click', () => { toggleDrawer(false); toggleTheme(true); });
+            document.getElementById('themeCloseBtn')?.addEventListener('click', () => toggleTheme(false));
+            themeOverlay?.addEventListener('click', () => toggleTheme(false));
 
             document.addEventListener('keydown', (e) => {
                 if (e.key === 'Escape') { toggleDrawer(false); toggleTheme(false); }
             });
         })();
     </script>
+    
 </body>
 </html>
