@@ -8,6 +8,7 @@
     var ana = tema?.AnaRenk ?? "#1E88E5";
     var arka = tema?.ArkaPlanRenk ?? "#FFFFFF";
     var yazi = tema?.YaziRenk ?? "#212121";
+    var hover = tema?.HoverRenk ?? "#0284C7";
 
     var anaYazi = "#FFFFFF";
     var hex = ana.TrimStart('#');
@@ -33,7 +34,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>@ViewData["Title"] - Tirebolu Spor</title>
-    <style>@Html.Raw($":root{{--ana:{ana};--ana-yazi:{anaYazi};--bg:{arka};--yazi:{yazi};}}")</style>
+    <style>@Html.Raw($":root{{--ana:{ana};--ana-yazi:{anaYazi};--bg:{arka};--yazi:{yazi};--hover:{hover};}}")</style>
     <link rel="stylesheet" href="~/css/site.css" />
 </head>
 <body>
@@ -134,6 +135,7 @@
                         <span style="background:@t.ArkaPlanRenk"></span>
                         <span style="background:@t.AnaRenk"></span>
                         <span style="background:@t.YaziRenk"></span>
+                        <span style="background:@t.HoverRenk"></span>
                     </span>
                     <span class="theme-label">@t.TemaAdi</span>
                     @if (aktif)

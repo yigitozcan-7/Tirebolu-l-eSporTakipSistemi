@@ -11,6 +11,10 @@ public class Course
     [Column("egitmen_adi")] public string? EgitmenAdi { get; set; }
     [Column("kontenjan")] public int Kontenjan { get; set; } = 20;
     [Column("gun_saat")] public string? GunSaat { get; set; }
+    [Column("aciklama")] public string? Aciklama { get; set; }
+    [Column("salon_yer")] public string? SalonYer { get; set; }
+    [Column("yas_grubu")] public string? YasGrubu { get; set; }
+    [Column("gerekli_malzemeler")] public string? GerekliMalzemeler { get; set; }
     [Column("aktif_mi")] public bool AktifMi { get; set; } = true;
 
     [ForeignKey(nameof(BranchId))] public Branch? Branch { get; set; }
@@ -22,6 +26,11 @@ public class CourseEnrollment
     [Column("id")] public int Id { get; set; }
     [Column("course_id")] public int CourseId { get; set; }
     [Column("user_id")] public int UserId { get; set; }
+    [Column("ad_soyad")] public string AdSoyad { get; set; } = "";
+    [Column("email")] public string Email { get; set; } = "";
+    [Column("tc_no")] public string TcNo { get; set; } = "";
+    [Column("telefon")] public string Telefon { get; set; } = "";
+    [Column("durum")] public string Durum { get; set; } = "bekliyor";
 
     [Column("kayit_tarihi")]
     [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
@@ -41,6 +50,10 @@ public class Appointment
     [Column("randevu_tarihi")] public DateTime RandevuTarihi { get; set; }
     [Column("durum")] public string Durum { get; set; } = "bekliyor";
     [Column("not_aciklama")] public string? NotAciklama { get; set; }
+    [Column("ad_soyad")] public string AdSoyad { get; set; } = "";
+    [Column("email")] public string Email { get; set; } = "";
+    [Column("tc_no")] public string TcNo { get; set; } = "";
+    [Column("telefon")] public string Telefon { get; set; } = "";
 
     [Column("olusturma_tarihi")]
     [DatabaseGenerated(DatabaseGeneratedOption.Identity)]

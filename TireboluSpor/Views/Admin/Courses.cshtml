@@ -23,6 +23,26 @@
         <label>Eğitmen <input type="text" name="egitmenAdi" value="@e?.EgitmenAdi" maxlength="100" /></label>
         <label>Kontenjan <input type="number" name="kontenjan" value="@(e?.Kontenjan ?? 20)" min="1" required style="width:90px;" /></label>
         <label>Gün / Saat <input type="text" name="gunSaat" value="@e?.GunSaat" maxlength="100" placeholder="Salı - Perşembe 17:00" /></label>
+        <label>
+            Salon / Yer
+            <input type="text" name="salonYer" maxlength="150" value="@e?.SalonYer"
+                   placeholder="Örn: Tirebolu Kapalı Spor Salonu" />
+        </label>
+        <label>
+            Yaş Grubu
+            <input type="text" name="yasGrubu" maxlength="80" value="@e?.YasGrubu"
+                   placeholder="Örn: 13 - 18 Yaş" />
+        </label>
+        <label>
+            Gerekli Malzemeler
+            <input type="text" name="gerekliMalzemeler" maxlength="255" value="@e?.GerekliMalzemeler"
+                   placeholder="Örn: Salon ayakkabısı, dizlik, su matarası" />
+        </label>
+        <label style="flex:1 1 100%;">
+            Kurs Açıklaması
+            <textarea name="aciklama" rows="4"
+                      placeholder="Kurs içeriği, seviye ve kimler için uygun olduğu...">@e?.Aciklama</textarea>
+        </label>
         <label class="check"><input type="checkbox" name="aktif" value="true" checked="@(e?.AktifMi ?? true)" /> Aktif</label>
         <div class="row">
             <button class="btn small">Kaydet</button>
@@ -41,6 +61,11 @@
             @foreach (var c in Model.Courses)
             {
                 var katilimcilar = Model.Enrollments.Where(x => x.CourseId == c.Id).ToList();
+                var onayliSayisi = katilimcilar.Count(x => x.Durum == "onaylandi");
+                var bekleyenSayisi = katilimcilar.Count(x => x.Durum == "bekliyor");
+                var ozetMetni = bekleyenSayisi > 0
+                    ? $"{katilimcilar.Count} · {bekleyenSayisi} bekliyor"
+                    : $"{katilimcilar.Count}";
                 <tr>
                     <td>@c.Id</td>
                     <td>
@@ -48,16 +73,70 @@
                         @if (katilimcilar.Count > 0)
                         {
                             <details style="margin-top:4px;">
-                                <summary class="tiny" style="cursor:pointer; color:var(--ana);">Katılımcıları göster (@katilimcilar.Count)</summary>
+                                <summary class="tiny" style="cursor:pointer; color:var(--ana);">Başvuruları / Katılımcıları göster (@ozetMetni)</summary>
                                 <ul class="clean-list tiny" style="margin-top:6px;">
                                     @foreach (var k in katilimcilar)
                                     {
-                                        <li>
-                                            <span>@k.User?.AdSoyad (@k.User?.Email)</span>
-                                            <form method="post" asp-action="CourseEnrollmentRemove" asp-route-id="@k.Id" class="inline"
-                                                  onsubmit="return confirm('Bu üye kurstan çıkarılsın mı?')">
-                                                <button class="btn small ghost">Çıkar</button>
-                                            </form>
+                                        var adSoyad = string.IsNullOrWhiteSpace(k.AdSoyad) ? (k.User?.AdSoyad ?? "-") : k.AdSoyad;
+                                        var email = string.IsNullOrWhiteSpace(k.Email) ? k.User?.Email : k.Email;
+                                        var (durumSinif, durumMetin) = k.Durum switch
+                                        {
+                                            "onaylandi" => ("ok", "Onaylandı"),
+                                            "reddedildi" => ("err", "Reddedildi"),
+                                            _ => ("warn", "Bekliyor")
+                                        };
+                                        <li style="display:flex; flex-direction:column; gap:6px; padding:8px 0; border-bottom:1px solid rgba(128,128,128,.25);">
+                                            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; flex-wrap:wrap;">
+                                                <div>
+                                                    <strong>@adSoyad</strong>
+                                                    @if (!string.IsNullOrWhiteSpace(email))
+                                                    {
+                                                        <span> (@email)</span>
+                                                    }
+                                                    <div style="opacity:.85; margin-top:2px;">
+                                                        @if (!string.IsNullOrWhiteSpace(k.TcNo))
+                                                        {
+                                                            <span>TC: @k.TcNo</span>
+                                                        }
+                                                        @if (!string.IsNullOrWhiteSpace(k.Telefon))
+                                                        {
+                                                            <span>@(!string.IsNullOrWhiteSpace(k.TcNo) ? " · " : "")Tel: @k.Telefon</span>
+                                                        }
+                                                        @if (k.KayitTarihi != default)
+                                                        {
+                                                            <span>@((!string.IsNullOrWhiteSpace(k.TcNo) || !string.IsNullOrWhiteSpace(k.Telefon)) ? " · " : "")@k.KayitTarihi.ToString("dd.MM.yyyy HH:mm")</span>
+                                                        }
+                                                    </div>
+                                                </div>
+                                                <span class="badge @durumSinif">@durumMetin</span>
+                                            </div>
+                                            <div class="actions" style="display:flex; gap:4px; flex-wrap:wrap;">
+                                                @if (k.Durum != "onaylandi")
+                                                {
+                                                    <form method="post" asp-action="CourseEnrollmentStatus" asp-route-id="@k.Id" class="inline">
+                                                        <input type="hidden" name="durum" value="onaylandi" />
+                                                        <button class="btn small">Onayla</button>
+                                                    </form>
+                                                }
+                                                @if (k.Durum != "reddedildi")
+                                                {
+                                                    <form method="post" asp-action="CourseEnrollmentStatus" asp-route-id="@k.Id" class="inline">
+                                                        <input type="hidden" name="durum" value="reddedildi" />
+                                                        <button class="btn small ghost">Reddet</button>
+                                                    </form>
+                                                }
+                                                @if (k.Durum != "bekliyor")
+                                                {
+                                                    <form method="post" asp-action="CourseEnrollmentStatus" asp-route-id="@k.Id" class="inline">
+                                                        <input type="hidden" name="durum" value="bekliyor" />
+                                                        <button class="btn small ghost">Beklemeye al</button>
+                                                    </form>
+                                                }
+                                                <form method="post" asp-action="CourseEnrollmentRemove" asp-route-id="@k.Id" class="inline"
+                                                      onsubmit="return confirm('Bu kayıt tamamen silinsin mi?')">
+                                                    <button class="btn small ghost">Çıkar</button>
+                                                </form>
+                                            </div>
                                         </li>
                                     }
                                 </ul>
@@ -67,7 +146,13 @@
                     <td>@c.Branch?.Ad</td>
                     <td>@(c.EgitmenAdi ?? "-")</td>
                     <td>@(c.GunSaat ?? "-")</td>
-                    <td><strong>@katilimcilar.Count</strong> / @c.Kontenjan</td>
+                    <td>
+                        <strong>@onayliSayisi</strong> / @c.Kontenjan
+                        @if (bekleyenSayisi > 0)
+                        {
+                            <div class="tiny" style="opacity:.85;">(@bekleyenSayisi bekliyor)</div>
+                        }
+                    </td>
                     <td><span class="badge @(c.AktifMi ? "ok" : "err")">@(c.AktifMi ? "Aktif" : "Pasif")</span></td>
                     <td class="actions">
                         <a class="btn small ghost" asp-action="Courses" asp-route-editId="@c.Id">Düzenle</a>

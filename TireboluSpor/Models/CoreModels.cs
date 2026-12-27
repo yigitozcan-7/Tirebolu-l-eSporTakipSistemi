@@ -26,6 +26,7 @@ public class Theme
     [Column("ana_renk")] public string AnaRenk { get; set; } = "#1E88E5";
     [Column("arka_plan_renk")] public string ArkaPlanRenk { get; set; } = "#FFFFFF";
     [Column("yazi_renk")] public string YaziRenk { get; set; } = "#212121";
+    [Column("hover_renk")] public string HoverRenk { get; set; } = "#0284C7";
     [Column("aktif_mi")] public bool AktifMi { get; set; } = true;
 }
 

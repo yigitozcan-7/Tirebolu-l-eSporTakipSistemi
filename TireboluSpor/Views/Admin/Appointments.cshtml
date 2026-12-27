@@ -15,7 +15,7 @@
 
 <div class="tablewrap">
     <table>
-        <thead><tr><th>#</th><th>Üye</th><th>Branş / Kurs</th><th>Tarih</th><th>Not</th><th>Durum</th><th>İşlem</th></tr></thead>
+        <thead><tr><th>#</th><th>Başvuran</th><th>Branş / Kurs</th><th>Tarih</th><th>Not</th><th>Durum</th><th>İşlem</th></tr></thead>
         <tbody>
             @if (Model.Count == 0)
             {
@@ -23,13 +23,47 @@
             }
             @foreach (var a in Model)
             {
+                var adSoyad = string.IsNullOrWhiteSpace(a.AdSoyad) ? (a.User?.AdSoyad ?? "-") : a.AdSoyad;
+                var email = string.IsNullOrWhiteSpace(a.Email) ? a.User?.Email : a.Email;
+                var farkliHesap = a.User != null
+                    && !string.IsNullOrWhiteSpace(a.User.Email)
+                    && !string.Equals(email, a.User.Email, StringComparison.OrdinalIgnoreCase);
                 var cls = a.Durum == "onaylandi" ? "ok" : a.Durum == "iptal" ? "err" : "warn";
                 var txt = a.Durum switch { "onaylandi" => "Onaylandı", "iptal" => "İptal", _ => "Bekliyor" };
                 <tr>
                     <td>@a.Id</td>
-                    <td>@a.User?.AdSoyad<div class="tiny muted">@a.User?.Email</div></td>
+                    <td>
+                        <strong>@adSoyad</strong>
+                        @if (!string.IsNullOrWhiteSpace(email))
+                        {
+                            <div class="tiny muted">@email</div>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(a.TcNo) || !string.IsNullOrWhiteSpace(a.Telefon))
+                        {
+                            <div class="tiny muted">
+                                @if (!string.IsNullOrWhiteSpace(a.TcNo))
+                                {
+                                    <span>TC: @a.TcNo</span>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(a.Telefon))
+                                {
+                                    <span>@(!string.IsNullOrWhiteSpace(a.TcNo) ? " · " : "")Tel: @a.Telefon</span>
+                                }
+                            </div>
+                        }
+                        @if (farkliHesap)
+                        {
+                            <div class="tiny muted">Hesap: @a.User!.AdSoyad (@a.User.Email)</div>
+                        }
+                    </td>
                     <td>@a.Branch?.Ad @(a.Course != null ? $"– {a.Course.KursAdi}" : "")</td>
-                    <td>@a.RandevuTarihi.ToString("dd.MM.yyyy HH:mm")</td>
+                    <td>
+                        @a.RandevuTarihi.ToString("dd.MM.yyyy HH:mm")
+                        @if (a.OlusturmaTarihi != default)
+                        {
+                            <div class="tiny muted">Talep: @a.OlusturmaTarihi.ToString("dd.MM.yyyy HH:mm")</div>
+                        }
+                    </td>
                     <td class="tiny">@(a.NotAciklama ?? "-")</td>
                     <td><span class="badge @cls">@txt</span></td>
                     <td class="actions">
@@ -40,6 +74,15 @@
                                 <input type="hidden" name="durum" value="onaylandi" />
                                 <input type="hidden" name="filtre" value="@filtre" />
                                 <button class="btn small">Onayla</button>
+                            </form>
+                        }
+                        @if (a.Durum != "bekliyor")
+                        {
+                            <form method="post" asp-action="AppointmentStatus" class="inline">
+                                <input type="hidden" name="id" value="@a.Id" />
+                                <input type="hidden" name="durum" value="bekliyor" />
+                                <input type="hidden" name="filtre" value="@filtre" />
+                                <button class="btn small ghost">Beklemeye al</button>
                             </form>
                         }
                         @if (a.Durum != "iptal")

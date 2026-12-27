@@ -1,6 +1,7 @@
 @{
     ViewData["Title"] = "Admin Paneli";
     var kritikUrunler = ViewBag.KritikUrunler as List<StockItem> ?? new();
+    var bekleyenKurs = ViewBag.BekleyenKurs is int bk ? bk : 0;
 }
 <h1>Admin Paneli</h1>
 
@@ -24,7 +25,7 @@
     </a>
     <a class="card stat" asp-action="Courses">
         <span class="big">@ViewBag.KursSayisi</span>
-        <span>Aktif Kurs</span>
+        <span>Aktif Kurs (@bekleyenKurs bekleyen)</span>
     </a>
     <a class="card stat" asp-action="Matches">
         <span class="big">@ViewBag.PlanliMac</span>

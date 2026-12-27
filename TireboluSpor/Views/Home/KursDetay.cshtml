@@ -1,0 +1,219 @@
+﻿@model TireboluSpor.Controllers.KursDetayVm
+@{
+    var c = Model.Course;
+    ViewData["Title"] = c.KursAdi;
+    var kayitli = Model.KayitliSayi;
+    var kalan = Math.Max(0, c.Kontenjan - kayitli);
+    var dolu = kalan == 0;
+    var yuzde = c.Kontenjan > 0 ? Math.Min(100, (int)Math.Round(kayitli * 100.0 / c.Kontenjan)) : 0;
+    var giris = User.Identity?.IsAuthenticated == true;
+    var returnUrl = Url.Action("KursDetay", "Home", new { id = c.Id });
+}
+
+<div style="margin-bottom:14px;">
+    <a asp-action="Kurslar" asp-route-branchId="@c.BranchId" class="btn ghost small">&larr; Kurslara Dön</a>
+</div>
+
+@if (TempData["BasvuruGonderildi"] is string bg)
+{
+    <div class="alert ok">
+        <strong>@bg</strong>
+        @if (TempData["BasvuruDetay"] is string bd)
+        {
+            <div class="tiny" style="margin-top:4px;">@bd</div>
+        }
+    </div>
+}
+@if (TempData["Mesaj"] is string mesaj)
+{
+    <div class="alert ok">@mesaj</div>
+}
+@if (TempData["Hata"] is string hata)
+{
+    <div class="alert err">@hata</div>
+}
+
+<div class="course-detail-grid">
+    <!-- Sol Sütun: Kurs Bilgileri -->
+    <section class="card course-info-card">
+        <div class="row" style="margin-bottom:6px;">
+            <span class="badge adm">@(c.Branch?.Ad ?? "Spor")</span>
+            @if (!string.IsNullOrWhiteSpace(c.YasGrubu))
+            {
+                <span class="badge">@c.YasGrubu</span>
+            }
+            @if (dolu)
+            {
+                <span class="badge err">Kontenjan Dolu</span>
+            }
+            else
+            {
+                <span class="badge ok">@kalan boş kontenjan</span>
+            }
+        </div>
+
+        <h1>@c.KursAdi</h1>
+
+        <p style="white-space:pre-line;margin:10px 0 18px;">
+            @(string.IsNullOrWhiteSpace(c.Aciklama)
+                ? (c.Branch?.Aciklama ?? "Bu kurs hakkında detaylı bilgi için ilçe müdürlüğümüzle iletişime geçebilirsiniz.")
+                : c.Aciklama)
+        </p>
+
+        <div class="detail-meta-grid">
+            <div class="detail-meta-item">
+                <span class="tiny muted">Eğitmen</span>
+                <strong>@(c.EgitmenAdi ?? "Belirtilmedi")</strong>
+            </div>
+            <div class="detail-meta-item">
+                <span class="tiny muted">Gün / Saat</span>
+                <strong>@(c.GunSaat ?? "Belirtilmedi")</strong>
+            </div>
+            <div class="detail-meta-item">
+                <span class="tiny muted">Salon / Yer</span>
+                <strong>@(c.SalonYer ?? "Belirtilmedi")</strong>
+            </div>
+            <div class="detail-meta-item">
+                <span class="tiny muted">Yaş Grubu</span>
+                <strong>@(c.YasGrubu ?? "Tüm yaşlar")</strong>
+            </div>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(c.GerekliMalzemeler))
+        {
+            <div class="detail-note">
+                <span class="tiny muted">Gerekli Malzemeler</span>
+                <div>@c.GerekliMalzemeler</div>
+            </div>
+        }
+
+        <div style="margin-top:18px;">
+            <div class="between tiny">
+                <span class="muted">Onaylı Katılımcı / Kontenjan</span>
+                <strong>@kayitli / @c.Kontenjan (@yuzde%)</strong>
+            </div>
+            <div class="progress">
+                <div class="progress-fill @(dolu ? "full" : "")" style="width:@yuzde%;"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Sağ Sütun: Başvuru Paneli -->
+    <aside class="card course-apply-card">
+        <span class="eyebrow">Kurs Başvurusu</span>
+
+        @if (!giris)
+        {
+            <h2>Başvurmak için giriş yapın</h2>
+            <p class="tiny muted" style="margin:0 0 16px;">
+                Başvuru durumunuzu takip edebilmek ve onay/red e-postalarını alabilmek için hesabınızla giriş yapın.
+            </p>
+            <div class="stack">
+                <a asp-controller="Account" asp-action="Login" asp-route-returnUrl="@returnUrl" class="btn" style="text-align:center;">
+                    Giriş Yap ve Başvur
+                </a>
+                <a asp-controller="Account" asp-action="Register" class="btn ghost" style="text-align:center;">
+                    Hesabım Yok, Kayıt Ol
+                </a>
+            </div>
+        }
+        else if (Model.MyStatus == "onaylandi")
+        {
+            <div style="margin:6px 0 10px;"><span class="badge ok">Kaydınız Onaylandı</span></div>
+            <h2>Bu kursa kayıtlısınız</h2>
+            <p class="tiny muted" style="margin:0 0 16px;">
+                Program ve güncellemeler yukarıdaki bilgiler üzerinden takip edilir. Kaydınızı iptal etmek isterseniz aşağıdaki butonu kullanabilirsiniz.
+            </p>
+            <form asp-action="KursIptal" method="post"
+                  onsubmit="return confirm('Bu kurs kaydınızı iptal etmek istediğinize emin misiniz?');">
+                <input type="hidden" name="courseId" value="@c.Id" />
+                <button type="submit" class="btn ghost" style="width:100%;">Kaydımı İptal Et</button>
+            </form>
+        }
+        else if (Model.MyStatus == "bekliyor")
+        {
+            <div style="margin:6px 0 10px;"><span class="badge warn">Onay Bekliyor</span></div>
+            <h2>Başvurunuz inceleniyor</h2>
+            <p class="tiny muted" style="margin:0 0 16px;">
+                Başvurunuz yönetici onayına iletildi. Karar verildiğinde size e-posta ile bilgilendirme yapılacaktır.
+            </p>
+            <form asp-action="KursIptal" method="post"
+                  onsubmit="return confirm('Bekleyen başvurunuzu geri çekmek istediğinize emin misiniz?');">
+                <input type="hidden" name="courseId" value="@c.Id" />
+                <button type="submit" class="btn ghost" style="width:100%;">Başvuruyu İptal Et</button>
+            </form>
+        }
+        else if (dolu)
+        {
+            <div style="margin:6px 0 10px;"><span class="badge err">Kontenjan Dolu</span></div>
+            <h2>Yeni başvuru alınamıyor</h2>
+            <p class="tiny muted" style="margin:0;">
+                Bu kurs için belirlenen @c.Kontenjan kişilik kontenjan dolmuştur. Aynı branştaki diğer kurslara göz atabilirsiniz.
+            </p>
+        }
+        else
+        {
+            @if (Model.MyStatus == "reddedildi")
+            {
+                <div class="alert err" style="margin:8px 0 12px;">
+                    Önceki başvurunuz reddedilmişti. Bilgilerinizi kontrol edip tekrar başvurabilirsiniz.
+                </div>
+            }
+            <h2>Hemen Başvur</h2>
+            <p class="tiny muted" style="margin:0 0 14px;">
+                Bilgilerinizi doldurup gönderin; yönetici onayladığında veya reddettiğinde e-posta ile haber verilecektir.
+            </p>
+
+            <form asp-action="KursKayit" method="post" class="stack">
+                <input type="hidden" name="courseId" value="@c.Id" />
+
+                <label>
+                    Ad Soyad
+                    <input name="adSoyad" type="text" required minlength="3" maxlength="100"
+                           value="@Model.DefaultAdSoyad" placeholder="Adınız Soyadınız" />
+                </label>
+
+                <label>
+                    E-posta
+                    <input name="email" type="email" required maxlength="120" autocomplete="email"
+                           value="@Model.DefaultEmail" placeholder="ornek@mail.com" />
+                </label>
+
+                <label>
+                    TC Kimlik No
+                    <input name="tcNo" type="text" required minlength="11" maxlength="11"
+                           inputmode="numeric" pattern="[0-9]{11}" placeholder="11 haneli TC No" />
+                </label>
+
+                <label>
+                    Telefon
+                    <input name="telefon" type="tel" required minlength="10" maxlength="20"
+                           placeholder="05XX XXX XX XX" />
+                </label>
+
+                <button type="submit" class="btn" style="width:100%;">
+                    @(Model.MyStatus == "reddedildi" ? "Tekrar Başvur" : "Başvuruyu Gönder")
+                </button>
+            </form>
+        }
+    </aside>
+</div>
+
+@if (Model.RelatedCourses.Count > 0)
+{
+    <section class="sec">
+        <div class="section-head">
+            <h2>@(c.Branch?.Ad) Branşındaki Diğer Kurslar</h2>
+        </div>
+        <div class="grid courses-grid">
+            @foreach (var r in Model.RelatedCourses)
+            {
+                <a asp-action="KursDetay" asp-route-id="@r.Id" class="card branch-link">
+                    <span class="badge" style="margin-bottom:6px;">@(r.Branch?.Ad ?? "Spor")</span>
+                    <h3>@r.KursAdi</h3>
+                    <p class="tiny muted">@(r.GunSaat ?? "Saat belirtilmedi")</p>
+                </a>
+            }
+        </div>
+    </section>
+}

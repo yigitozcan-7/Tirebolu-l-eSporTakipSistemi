@@ -21,10 +21,10 @@
         }
         else
         {
-            <form method="post" asp-action="RandevuAl" id="randevuForm" class="stack">
+            <form id="randevuForm" class="stack">
                 <label>
                     Branş
-                    <select name="branchId" id="randevuBrans" required>
+                    <select id="randevuBrans" required>
                         @foreach (var b in Model.Branches)
                         {
                             <option value="@b.Id">@b.Ad</option>
@@ -34,7 +34,7 @@
 
                 <label>
                     Kurs (İsteğe bağlı)
-                    <select name="courseId" id="randevuKurs">
+                    <select id="randevuKurs">
                         <option value="">— Bireysel Antrenman / Genel —</option>
                         @foreach (var c in Model.Courses)
                         {
@@ -45,15 +45,15 @@
 
                 <label>
                     Tarih ve Saat (08:00 – 23:00 arası)
-                    <input type="datetime-local" name="randevuTarihi" id="randevuTarih" value="@varsayilanTarih" required />
+                    <input type="datetime-local" id="randevuTarih" value="@varsayilanTarih" required />
                 </label>
 
                 <label>
                     Not (İsteğe bağlı)
-                    <input type="text" name="notAciklama" maxlength="255" placeholder="Örn: Salon girişi veya bireysel çalışma" />
+                    <input type="text" id="randevuNot" maxlength="255" placeholder="Örn: Salon girişi veya bireysel çalışma" />
                 </label>
 
-                <button class="btn">Randevu Oluştur</button>
+                <button type="submit" class="btn">Randevu Oluştur</button>
             </form>
         }
     </section>
@@ -106,6 +106,63 @@
     </section>
 </div>
 
+@if (giris)
+{
+    <div class="overlay" id="randevuKayitOverlay"></div>
+    <div class="theme-modal" id="randevuKayitModal" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="randevuKayitTitle">
+        <div class="modal-head">
+            <strong id="randevuKayitTitle">Antrenman Başvuru Formu</strong>
+            <button type="button" class="icon-btn" id="randevuKayitCloseBtn" aria-label="Kapat">✕</button>
+        </div>
+        <p class="tiny muted" style="margin:0 0 12px;">
+            <strong id="randevuOzet"></strong> için bilgilerinizi eksiksiz girin. Başvurunuz sonrası bilgilendirme e-postası gönderilir.
+        </p>
+
+        <form method="post" asp-action="RandevuAl" id="randevuKayitForm" style="display:grid; gap:10px;">
+            <input type="hidden" name="branchId" id="modalBranchId" />
+            <input type="hidden" name="courseId" id="modalCourseId" />
+            <input type="hidden" name="randevuTarihi" id="modalRandevuTarihi" />
+            <input type="hidden" name="notAciklama" id="modalNotAciklama" />
+
+            <label style="display:grid; gap:4px;">
+                <span>Ad Soyad *</span>
+                <input type="text" name="adSoyad" required minlength="3" maxlength="100"
+                       placeholder="Adınız Soyadınız" autocomplete="name"
+                       style="width:100%; box-sizing:border-box;" />
+            </label>
+
+            <label style="display:grid; gap:4px;">
+                <span>E-posta *</span>
+                <input type="email" name="email" required maxlength="150"
+                       placeholder="ornek@mail.com" autocomplete="email"
+                       style="width:100%; box-sizing:border-box;" />
+            </label>
+
+            <label style="display:grid; gap:4px;">
+                <span>TC Kimlik No *</span>
+                <input type="text" name="tcNo" id="randevuTcNo" required inputmode="numeric"
+                       pattern="[0-9]{11}" minlength="11" maxlength="11"
+                       placeholder="11 haneli TC No"
+                       title="TC Kimlik No 11 haneli rakamlardan oluşmalıdır."
+                       style="width:100%; box-sizing:border-box;" />
+            </label>
+
+            <label style="display:grid; gap:4px;">
+                <span>Telefon Numarası *</span>
+                <input type="tel" name="telefon" required minlength="10" maxlength="20"
+                       pattern="[0-9+\s\(\)\-]{10,20}" placeholder="05XX XXX XX XX" autocomplete="tel"
+                       title="Geçerli bir telefon numarası girin (en az 10 karakter)."
+                       style="width:100%; box-sizing:border-box;" />
+            </label>
+
+            <div class="row" style="justify-content:flex-end; margin-top:6px;">
+                <button type="button" class="btn small ghost" id="randevuKayitIptalBtn">Vazgeç</button>
+                <button type="submit" class="btn small">Başvuruyu Onayla</button>
+            </div>
+        </form>
+    </div>
+}
+
 <script>
     (function () {
         const brans = document.getElementById('randevuBrans');
@@ -135,19 +192,62 @@
 
         const form = document.getElementById('randevuForm');
         const tarihInput = document.getElementById('randevuTarih');
+        const notInput = document.getElementById('randevuNot');
+        const modal = document.getElementById('randevuKayitModal');
+        const overlay = document.getElementById('randevuKayitOverlay');
+        const modalForm = document.getElementById('randevuKayitForm');
+        const ozetEl = document.getElementById('randevuOzet');
+        const tcInput = document.getElementById('randevuTcNo');
+
+        function toggleModal(open) {
+            if (!modal || !overlay) return;
+            modal.classList.toggle('open', open);
+            overlay.classList.toggle('open', open);
+            modal.setAttribute('aria-hidden', String(!open));
+        }
+
         if (form && tarihInput) {
             form.addEventListener('submit', function (e) {
+                e.preventDefault();
                 const val = tarihInput.value;
                 if (!val) return;
-                const saatStr = val.split('T')[1];
+
+                const [tarihStr, saatStr] = val.split('T');
                 if (!saatStr) return;
+
                 const [saat, dakika] = saatStr.split(':').map(Number);
                 const toplamDk = saat * 60 + dakika;
                 if (toplamDk < 8 * 60 || toplamDk >= 23 * 60) {
-                    e.preventDefault();
                     alert('Tesisimiz 08:00 – 23:00 saatleri arasında açıktır. Lütfen bu aralıkta bir saat seçin.');
+                    return;
                 }
+
+                modalForm?.reset();
+                document.getElementById('modalBranchId').value = brans?.value || '';
+                document.getElementById('modalCourseId').value = kurs?.value || '';
+                document.getElementById('modalRandevuTarihi').value = val;
+                document.getElementById('modalNotAciklama').value = notInput?.value || '';
+
+                if (ozetEl && brans) {
+                    const bransAd = brans.options[brans.selectedIndex]?.text || '';
+                    const [yil, ay, gun] = tarihStr.split('-');
+                    ozetEl.textContent = `${bransAd} (${gun}.${ay}.${yil} ${saatStr})`;
+                }
+
+                toggleModal(true);
+                modalForm?.querySelector('input[name="adSoyad"]')?.focus();
             });
         }
+
+        tcInput?.addEventListener('input', function () {
+            this.value = this.value.replace(/\D/g, '').slice(0, 11);
+        });
+
+        document.getElementById('randevuKayitCloseBtn')?.addEventListener('click', () => toggleModal(false));
+        document.getElementById('randevuKayitIptalBtn')?.addEventListener('click', () => toggleModal(false));
+        overlay?.addEventListener('click', () => toggleModal(false));
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') toggleModal(false);
+        });
     })();
 </script>

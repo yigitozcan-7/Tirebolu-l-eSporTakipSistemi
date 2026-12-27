@@ -41,6 +41,7 @@ public class AdminController : Controller
         ViewBag.ToplamStok = await _db.StockItems.CountAsync();
         ViewBag.KritikStok = await _db.StockItems.CountAsync(s => s.Adet <= s.KritikSinir);
         ViewBag.BekleyenRandevu = await _db.Appointments.CountAsync(a => a.Durum == "bekliyor");
+        ViewBag.BekleyenKurs = await _db.CourseEnrollments.CountAsync(e => e.Durum == "bekliyor");
         ViewBag.KursSayisi = await _db.Courses.CountAsync(c => c.AktifMi);
         ViewBag.PlanliMac = await _db.Matches.CountAsync(m => m.Durum == "planlandi");
         ViewBag.AktifOtomasyon = await _db.Automations.CountAsync(a => a.AktifMi);
@@ -286,55 +287,64 @@ public class AdminController : Controller
             Courses = await _db.Courses.AsNoTracking().Include(c => c.Branch)
                 .OrderByDescending(c => c.AktifMi).ThenBy(c => c.BranchId).ThenBy(c => c.KursAdi).ToListAsync(),
             Enrollments = await _db.CourseEnrollments.AsNoTracking().Include(e => e.User)
-                .OrderBy(e => e.KayitTarihi).ToListAsync()
+                .OrderByDescending(e => e.Durum == "bekliyor")
+                .ThenBy(e => e.KayitTarihi).ToListAsync()
         };
         return View(vm);
     }
 
     [HttpPost]
-    public async Task<IActionResult> CourseSave(int id, int branchId, string? kursAdi, string? egitmenAdi,
-        int kontenjan, string? gunSaat, bool aktif)
+    public async Task<IActionResult> CourseSave(
+    int id, int branchId, string? kursAdi, string? egitmenAdi,
+    int kontenjan, string? gunSaat, bool aktif,
+    string? aciklama, string? salonYer, string? yasGrubu, string? gerekliMalzemeler)
     {
         kursAdi = (kursAdi ?? "").Trim();
         if (kursAdi.Length == 0 || kursAdi.Length > 120)
             return Geri("Courses", "Kurs adı 1-120 karakter olmalı.", true);
-        if (kontenjan < 1)
-            return Geri("Courses", "Kontenjan en az 1 olmalı.", true);
+        if (kontenjan <= 0)
+            return Geri("Courses", "Kontenjan 0'dan büyük olmalı.", true);
         if (!await _db.Branches.AnyAsync(b => b.Id == branchId))
-            return Geri("Courses", "Seçilen branş bulunamadı.", true);
+            return Geri("Courses", "Geçersiz branş seçimi.", true);
 
         if (id == 0)
         {
-            _db.Courses.Add(new Course
+            var c = new Course
             {
                 BranchId = branchId,
                 KursAdi = kursAdi,
                 EgitmenAdi = string.IsNullOrWhiteSpace(egitmenAdi) ? null : egitmenAdi.Trim(),
                 Kontenjan = kontenjan,
                 GunSaat = string.IsNullOrWhiteSpace(gunSaat) ? null : gunSaat.Trim(),
-                AktifMi = aktif
-            });
+                AktifMi = aktif,
+                Aciklama = string.IsNullOrWhiteSpace(aciklama) ? null : aciklama.Trim(),
+                SalonYer = string.IsNullOrWhiteSpace(salonYer) ? null : salonYer.Trim(),
+                YasGrubu = string.IsNullOrWhiteSpace(yasGrubu) ? null : yasGrubu.Trim(),
+                GerekliMalzemeler = string.IsNullOrWhiteSpace(gerekliMalzemeler) ? null : gerekliMalzemeler.Trim()
+            };
+            _db.Courses.Add(c);
             await _db.SaveChangesAsync();
             await _audit.LogAsync(Me, "kurs", "Kurs eklendi", kursAdi);
             return Geri("Courses", "Kurs eklendi.");
         }
 
-        var mevcutKayit = await _db.CourseEnrollments.CountAsync(e => e.CourseId == id);
-        if (kontenjan < mevcutKayit)
-            return Geri("Courses", $"Kontenjan mevcut kayıtlı üye sayısından ({mevcutKayit}) düşük olamaz.", true);
+        var mevcut = await _db.Courses.FindAsync(id);
+        if (mevcut == null) return Geri("Courses", "Kurs bulunamadı.", true);
 
-        var c = await _db.Courses.FindAsync(id);
-        if (c == null) return Geri("Courses", "Kurs bulunamadı.", true);
+        mevcut.BranchId = branchId;
+        mevcut.KursAdi = kursAdi;
+        mevcut.EgitmenAdi = string.IsNullOrWhiteSpace(egitmenAdi) ? null : egitmenAdi.Trim();
+        mevcut.Kontenjan = kontenjan;
+        mevcut.GunSaat = string.IsNullOrWhiteSpace(gunSaat) ? null : gunSaat.Trim();
+        mevcut.AktifMi = aktif;
+        mevcut.Aciklama = string.IsNullOrWhiteSpace(aciklama) ? null : aciklama.Trim();
+        mevcut.SalonYer = string.IsNullOrWhiteSpace(salonYer) ? null : salonYer.Trim();
+        mevcut.YasGrubu = string.IsNullOrWhiteSpace(yasGrubu) ? null : yasGrubu.Trim();
+        mevcut.GerekliMalzemeler = string.IsNullOrWhiteSpace(gerekliMalzemeler) ? null : gerekliMalzemeler.Trim();
 
-        c.BranchId = branchId;
-        c.KursAdi = kursAdi;
-        c.EgitmenAdi = string.IsNullOrWhiteSpace(egitmenAdi) ? null : egitmenAdi.Trim();
-        c.Kontenjan = kontenjan;
-        c.GunSaat = string.IsNullOrWhiteSpace(gunSaat) ? null : gunSaat.Trim();
-        c.AktifMi = aktif;
         await _db.SaveChangesAsync();
         await _audit.LogAsync(Me, "kurs", "Kurs güncellendi", kursAdi);
-        return Geri("Courses", "Kurs güncellendi.");
+        return Geri("Courses", "Kurs bilgileri güncellendi.");
     }
 
     [HttpPost]
@@ -350,13 +360,46 @@ public class AdminController : Controller
     }
 
     [HttpPost]
+    public async Task<IActionResult> CourseEnrollmentStatus(int id, string? durum)
+    {
+        if (durum is not ("bekliyor" or "onaylandi" or "reddedildi"))
+            return Geri("Courses", "Geçersiz durum.", true);
+
+        var e = await _db.CourseEnrollments.Include(x => x.Course).Include(x => x.User)
+            .FirstOrDefaultAsync(x => x.Id == id);
+        if (e == null) return Geri("Courses", "Kayıt bulunamadı.", true);
+
+        if (durum == "onaylandi" && e.Durum != "onaylandi" && e.Course != null)
+        {
+            var onayliSayisi = await _db.CourseEnrollments
+                .CountAsync(x => x.CourseId == e.CourseId && x.Durum == "onaylandi");
+            if (onayliSayisi >= e.Course.Kontenjan)
+                return Geri("Courses", $"{e.Course.KursAdi} kursunun kontenjanı ({e.Course.Kontenjan}) dolu olduğu için onaylanamaz.", true);
+        }
+
+        e.Durum = durum;
+        await _db.SaveChangesAsync();
+
+        var kisi = string.IsNullOrWhiteSpace(e.AdSoyad) ? e.User?.AdSoyad : e.AdSoyad;
+        var sonuc = durum switch
+        {
+            "onaylandi" => "onaylandı",
+            "reddedildi" => "reddedildi",
+            _ => "bekliyor durumuna alındı"
+        };
+        await _audit.LogAsync(Me, "kurs", $"Kurs başvurusu durumu: {durum}", $"{kisi} - {e.Course?.KursAdi}");
+        return Geri("Courses", $"{kisi} başvurusu {sonuc}.");
+    }
+
+    [HttpPost]
     public async Task<IActionResult> CourseEnrollmentRemove(int id)
     {
         var e = await _db.CourseEnrollments.Include(x => x.Course).Include(x => x.User)
             .FirstOrDefaultAsync(x => x.Id == id);
         if (e == null) return Geri("Courses", "Kayıt bulunamadı.", true);
 
-        var detay = $"{e.User?.AdSoyad} - {e.Course?.KursAdi}";
+        var kisi = string.IsNullOrWhiteSpace(e.AdSoyad) ? e.User?.AdSoyad : e.AdSoyad;
+        var detay = $"{kisi} - {e.Course?.KursAdi}";
         _db.CourseEnrollments.Remove(e);
         await _db.SaveChangesAsync();
         await _audit.LogAsync(Me, "kurs", "Kurs kaydı silindi (admin)", detay);
@@ -399,7 +442,8 @@ public class AdminController : Controller
 
         a.Durum = durum;
         await _db.SaveChangesAsync();
-        await _audit.LogAsync(Me, "randevu", $"Randevu durumu: {durum}", $"{a.User?.AdSoyad} - {a.Branch?.Ad} ({a.RandevuTarihi:dd.MM.yyyy HH:mm})");
+        var kisi = string.IsNullOrWhiteSpace(a.AdSoyad) ? a.User?.AdSoyad : a.AdSoyad;
+        await _audit.LogAsync(Me, "randevu", $"Randevu durumu: {durum}", $"{kisi} - {a.Branch?.Ad} ({a.RandevuTarihi:dd.MM.yyyy HH:mm})");
         TempData["Mesaj"] = "Randevu durumu güncellendi.";
         return RedirectToAction(nameof(Appointments), new { durum = filtre });
     }
@@ -724,26 +768,70 @@ public class AdminController : Controller
     }
 
     // ---------- Temalar ----------
-    public async Task<IActionResult> Themes() =>
-        View(await _db.Themes.AsNoTracking().OrderBy(t => t.Id).ToListAsync());
+    public async Task<IActionResult> Themes(int? editId = null)
+    {
+        ViewBag.Edit = editId == null
+            ? null
+            : await _db.Themes.AsNoTracking().FirstOrDefaultAsync(t => t.Id == editId);
+
+        return View(await _db.Themes.AsNoTracking().OrderBy(t => t.Id).ToListAsync());
+    }
 
     [HttpPost]
-    public async Task<IActionResult> ThemeAdd(string? ad, string? ana, string? arka, string? yazi)
+    public async Task<IActionResult> ThemeSave(int id, string? ad, string? ana, string? arka, string? yazi, string? hover)
     {
         ad = (ad ?? "").Trim().ToLowerInvariant();
         var renk = new Regex("^#[0-9a-fA-F]{6}$");
 
         if (!Regex.IsMatch(ad, "^[a-z0-9_-]{2,30}$"))
             return Geri("Themes", "Tema adı 2-30 karakter; küçük harf, rakam, - veya _ içerebilir.", true);
-        if (ana == null || arka == null || yazi == null || !renk.IsMatch(ana) || !renk.IsMatch(arka) || !renk.IsMatch(yazi))
+        if (ana == null || arka == null || yazi == null || hover == null ||
+            !renk.IsMatch(ana) || !renk.IsMatch(arka) || !renk.IsMatch(yazi) || !renk.IsMatch(hover))
             return Geri("Themes", "Renkler #RRGGBB biçiminde olmalı.", true);
-        if (await _db.Themes.AnyAsync(t => t.TemaAdi == ad))
-            return Geri("Themes", "Bu isimde bir tema zaten var.", true);
 
-        _db.Themes.Add(new Theme { TemaAdi = ad, AnaRenk = ana, ArkaPlanRenk = arka, YaziRenk = yazi });
+        if (id == 0)
+        {
+            if (await _db.Themes.AnyAsync(t => t.TemaAdi == ad))
+                return Geri("Themes", "Bu isimde bir tema zaten var.", true);
+
+            _db.Themes.Add(new Theme
+            {
+                TemaAdi = ad,
+                AnaRenk = ana,
+                ArkaPlanRenk = arka,
+                YaziRenk = yazi,
+                HoverRenk = hover
+            });
+            await _db.SaveChangesAsync();
+            await _audit.LogAsync(Me, "tema", "Tema eklendi", ad);
+            return Geri("Themes", "Tema eklendi.");
+        }
+
+        var mevcut = await _db.Themes.FindAsync(id);
+        if (mevcut == null) return Geri("Themes", "Tema bulunamadı.", true);
+
+        if (mevcut.TemaAdi == "light" && ad != "light")
+            return Geri("Themes", "Varsayılan 'light' temasının adı değiştirilemez.", true);
+
+        if (mevcut.TemaAdi != ad && await _db.Themes.AnyAsync(t => t.TemaAdi == ad && t.Id != id))
+            return Geri("Themes", "Bu isimde başka bir tema zaten var.", true);
+
+        var eskiAd = mevcut.TemaAdi;
+        mevcut.TemaAdi = ad;
+        mevcut.AnaRenk = ana;
+        mevcut.ArkaPlanRenk = arka;
+        mevcut.YaziRenk = yazi;
+        mevcut.HoverRenk = hover;
+
+        if (eskiAd != ad)
+        {
+            foreach (var u in await _db.Users.Where(u => u.TemaTercihi == eskiAd).ToListAsync())
+                u.TemaTercihi = ad;
+        }
+
         await _db.SaveChangesAsync();
-        await _audit.LogAsync(Me, "tema", "Tema eklendi", ad);
-        return Geri("Themes", "Tema eklendi.");
+        await _audit.LogAsync(Me, "tema", "Tema güncellendi", ad);
+        return Geri("Themes", "Tema güncellendi.");
     }
 
     [HttpPost]

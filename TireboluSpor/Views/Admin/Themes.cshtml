@@ -1,34 +1,49 @@
 @model List<Theme>
 @{
     ViewData["Title"] = "Temalar";
+    var edit = ViewBag.Edit as Theme;
 }
 <p><a asp-action="Index">← Admin Paneli</a></p>
 <h1>Temalar</h1>
 
 <section class="card">
-    <h2>Yeni tema</h2>
-    <form method="post" asp-action="ThemeAdd" class="row">
-        <label>Ad <input type="text" name="ad" required pattern="[a-z0-9_\-]{2,30}" placeholder="orn: sunset" /></label>
-        <label>Ana renk <input type="color" name="ana" value="#e65100" /></label>
-        <label>Arka plan <input type="color" name="arka" value="#fff8e1" /></label>
-        <label>Yazı <input type="color" name="yazi" value="#3e2723" /></label>
-        <button class="btn">Ekle</button>
+    <h2>@(edit == null ? "Yeni tema" : $"Tema düzenle: {edit.TemaAdi}")</h2>
+    <form method="post" asp-action="ThemeSave" class="row">
+        <input type="hidden" name="id" value="@(edit?.Id ?? 0)" />
+        <label>
+            Ad
+            <input type="text" name="ad" value="@edit?.TemaAdi" required pattern="[a-z0-9_\-]{2,30}"
+                   placeholder="orn: sunset" @(edit?.TemaAdi == "light" ? "readonly" : null) />
+        </label>
+        <label>Ana renk <input type="color" name="ana" value="@(edit?.AnaRenk ?? "#e65100")" /></label>
+        <label>Arka plan <input type="color" name="arka" value="@(edit?.ArkaPlanRenk ?? "#fff8e1")" /></label>
+        <label>Yazı <input type="color" name="yazi" value="@(edit?.YaziRenk ?? "#3e2723")" /></label>
+        <label>Kart Hover <input type="color" name="hover" value="@(edit?.HoverRenk ?? "#0284c7")" /></label>
+        <button class="btn">@(edit == null ? "Ekle" : "Güncelle")</button>
+        @if (edit != null)
+        {
+            <a asp-action="Themes" class="btn ghost">İptal</a>
+        }
     </form>
 </section>
 
 <div class="grid">
     @foreach (var t in Model)
     {
-        <div class="card" style="background:@t.ArkaPlanRenk;color:@t.YaziRenk;border-color:@t.AnaRenk">
+        <div class="card" style="background:@t.ArkaPlanRenk;color:@t.YaziRenk;border-color:@t.AnaRenk;--hover:@t.HoverRenk">
             <h3 style="color:@t.AnaRenk">@t.TemaAdi</h3>
-            <p class="tiny">@t.AnaRenk · @t.ArkaPlanRenk · @t.YaziRenk</p>
-            @if (t.TemaAdi != "light")
-            {
-                <form method="post" asp-action="ThemeDelete" asp-route-id="@t.Id"
-                      onsubmit="return confirm('Tema silinsin mi?')">
-                    <button class="btn small ghost" style="color:@t.YaziRenk;border-color:@t.YaziRenk">Sil</button>
-                </form>
-            }
+            <p class="tiny">@t.AnaRenk · @t.ArkaPlanRenk · @t.YaziRenk · Hover: @t.HoverRenk</p>
+            <div class="row">
+                <a asp-action="Themes" asp-route-editId="@t.Id" class="btn small ghost"
+                   style="color:@t.YaziRenk;border-color:@t.YaziRenk">Düzenle</a>
+                @if (t.TemaAdi != "light")
+                {
+                    <form method="post" asp-action="ThemeDelete" asp-route-id="@t.Id" class="inline"
+                          onsubmit="return confirm('Tema silinsin mi?')">
+                        <button class="btn small ghost" style="color:@t.YaziRenk;border-color:@t.YaziRenk">Sil</button>
+                    </form>
+                }
+            </div>
         </div>
     }
 </div>

@@ -21,6 +21,13 @@ public class EmailService
 
     public async Task<bool> GonderAsync(string aliciEmail, string konu, string htmlIcerik)
     {
+        aliciEmail = (aliciEmail ?? "").Trim();
+        if (string.IsNullOrWhiteSpace(aliciEmail))
+        {
+            _logger.LogWarning("Alıcı e-posta boş olduğu için gönderilemedi. Konu: {Konu}", konu);
+            return false;
+        }
+
         if (!YapilandirildiMi)
         {
             _logger.LogWarning("SMTP ayarları eksik olduğu için e-posta gönderilemedi: {Email}", aliciEmail);
@@ -35,6 +42,8 @@ public class EmailService
             var password = _config["Smtp:Password"]!.Replace(" ", "");
             var fromEmail = string.IsNullOrWhiteSpace(_config["Smtp:FromEmail"]) ? user : _config["Smtp:FromEmail"]!;
             var fromName = string.IsNullOrWhiteSpace(_config["Smtp:FromName"]) ? "Tirebolu Spor" : _config["Smtp:FromName"]!;
+
+            _logger.LogInformation("E-posta gönderiliyor -> Alıcı: {Email} | Konu: {Konu}", aliciEmail, konu);
 
             using var message = new MailMessage
             {
@@ -54,6 +63,7 @@ public class EmailService
             };
 
             await client.SendMailAsync(message);
+            _logger.LogInformation("E-posta başarıyla gönderildi -> Alıcı: {Email} | Konu: {Konu}", aliciEmail, konu);
             return true;
         }
         catch (Exception ex)
