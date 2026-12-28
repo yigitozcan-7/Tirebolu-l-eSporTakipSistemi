@@ -959,3 +959,333 @@ tr.row-warn {
                 color: #0369a1;
                 border-color: #ffffff;
             }
+/* ===== ANA SAYFA SLIDER & HAVA DURUMU ===== */
+.welcome-card.home-hero {
+    position: relative;
+    overflow: hidden;
+}
+
+    .welcome-card.home-hero::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 4px;
+        background: linear-gradient(180deg, #8be9fd 0%, #38bdf8 100%);
+    }
+
+.home-media-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 2.05fr) minmax(290px, 1fr);
+    gap: 20px;
+    margin-top: 20px;
+    align-items: stretch;
+}
+
+.home-panel {
+    display: flex;
+    flex-direction: column;
+    padding: 18px 20px;
+}
+
+.home-panel-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 14px;
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.home-panel-icon {
+    width: 18px;
+    height: 18px;
+    color: #7dd3fc;
+}
+
+/* Slider */
+.home-slider-stage {
+    position: relative;
+    flex: 1;
+}
+
+.home-slider-viewport {
+    display: grid;
+    grid-template-columns: 2.15fr 1fr;
+    gap: 12px;
+    height: 270px;
+}
+
+.home-slide-main,
+.home-slide-peek {
+    position: relative;
+    border-radius: 12px;
+    overflow: hidden;
+    background: rgba(0, 0, 0, 0.25);
+}
+
+    .home-slide-main img,
+    .home-slide-peek img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+    }
+
+.home-slide-peek {
+    cursor: pointer;
+    opacity: 0.85;
+    transition: opacity 0.2s ease;
+}
+
+    .home-slide-peek:hover {
+        opacity: 1;
+    }
+
+.home-slide-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgba(8, 12, 18, 0.88) 0%, rgba(8, 12, 18, 0.28) 48%, transparent 100%);
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 18px 20px;
+}
+
+    .home-slide-overlay h2 {
+        margin: 0 0 4px;
+        font-size: 18px;
+        font-weight: 800;
+        color: #ffffff;
+    }
+
+    .home-slide-overlay p {
+        margin: 0;
+        font-size: 13px;
+        color: #d1d5db;
+    }
+
+.home-slider-nav {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 5;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: rgba(15, 23, 42, 0.55);
+    backdrop-filter: blur(6px);
+    color: #ffffff;
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+    .home-slider-nav:hover {
+        background: rgba(15, 23, 42, 0.85);
+    }
+
+    .home-slider-nav.prev {
+        left: 10px;
+    }
+
+    .home-slider-nav.next {
+        right: 10px;
+    }
+
+.home-slider-dots {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    margin-top: 14px;
+}
+
+.home-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    border: none;
+    padding: 0;
+    background: rgba(148, 163, 184, 0.4);
+    cursor: pointer;
+    transition: width 0.2s ease, background 0.2s ease;
+}
+
+    .home-dot.active {
+        width: 24px;
+        background: #67e8f9;
+    }
+
+/* Hava Durumu */
+.home-weather-now {
+    background: linear-gradient(135deg, #2b8fa5 0%, #1d5d6e 55%, #1d3c47 100%);
+    border-radius: 14px;
+    padding: 18px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 120px;
+}
+
+.home-weather-now-icon {
+    width: 66px;
+    height: 66px;
+    flex-shrink: 0;
+}
+
+.home-weather-now-info {
+    text-align: right;
+    color: #ffffff;
+}
+
+.home-weather-temp {
+    font-size: 32px;
+    font-weight: 800;
+    line-height: 1.05;
+}
+
+.home-weather-city {
+    margin-top: 4px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.home-weather-cond {
+    font-size: 12.5px;
+    color: rgba(255, 255, 255, 0.82);
+}
+
+.home-weather-days {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-top: 12px;
+    flex: 1;
+}
+
+.home-weather-day {
+    background: rgba(148, 163, 184, 0.08);
+    border: 1px solid rgba(148, 163, 184, 0.14);
+    border-radius: 12px;
+    padding: 14px 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    text-align: center;
+}
+
+.home-day-name {
+    font-size: 13px;
+    font-weight: 600;
+    opacity: 0.85;
+}
+
+.home-day-icon {
+    width: 34px;
+    height: 34px;
+    margin: 6px 0;
+}
+
+.home-day-temp {
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.home-day-range {
+    font-size: 11.5px;
+    opacity: 0.65;
+    margin-top: 2px;
+}
+
+@media (max-width: 900px) {
+    .home-media-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .home-slider-viewport {
+        grid-template-columns: 1fr;
+        height: 230px;
+    }
+
+    .home-slide-peek {
+        display: none;
+    }
+}
+/* Karşılama kutusu hover efekti */
+.welcome-card.home-hero {
+    transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+    .welcome-card.home-hero:hover {
+        transform: translateY(-3px);
+        border-color: var(--hover);
+        box-shadow: 0 0 0 1px var(--hover), 0 12px 28px rgba(0, 0, 0, 0.22);
+    }
+
+    .welcome-card.home-hero::before {
+        transition: width 0.22s ease, filter 0.22s ease;
+    }
+
+    .welcome-card.home-hero:hover::before {
+        width: 6px;
+        filter: brightness(1.15);
+    }
+/* Sol üst marka logosu */
+.brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.brand-logo {
+    width: 30px;
+    height: 30px;
+    object-fit: contain;
+    border-radius: 6px;
+    flex-shrink: 0;
+}
+/* Giriş ekranı logosu ve başlığı */
+.auth-logo-wrap {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 12px;
+}
+
+.auth-logo {
+    width: 76px;
+    height: 76px;
+    object-fit: contain;
+    border-radius: 14px;
+    filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.25));
+}
+
+.auth-title {
+    text-align: center;
+    margin-top: 0;
+}
+/* Giriş ekranı logosu ve başlığı */
+.auth-logo-wrap {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 12px;
+}
+
+.auth-logo {
+    width: 76px;
+    height: 76px;
+    object-fit: contain;
+    border-radius: 14px;
+    filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.25));
+}
+
+.auth-title {
+    text-align: center;
+    margin-top: 0;
+}

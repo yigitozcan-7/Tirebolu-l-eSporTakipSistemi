@@ -48,8 +48,8 @@
                 </svg>
             </button>
             <a class="brand" asp-controller="Home" asp-action="Index">
-                <span class="brand-dot"></span>
-                Tirebolu Spor
+                <img src="~/images/logo.png" alt="Tirebolu Spor" class="brand-logo" />
+                <span>Tirebolu Spor</span>
             </a>
         </div>
 
@@ -193,6 +193,6 @@
             });
         })();
     </script>
-    
+    @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>
