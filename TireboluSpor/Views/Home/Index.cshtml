@@ -1,7 +1,38 @@
-﻿@model TireboluSpor.Controllers.HomeIndexVm
+﻿@using System.IO
+@using System.Linq
+@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment Env
+@model TireboluSpor.Controllers.HomeIndexVm
 @{
     ViewData["Title"] = "Ana Sayfa";
     var giris = User.Identity?.IsAuthenticated == true;
+
+    string SliderYolu(string ad)
+    {
+        var webRoot = Env.WebRootPath ?? System.IO.Path.Combine(Env.ContentRootPath, "wwwroot");
+        var klasor = System.IO.Path.Combine(webRoot, "images");
+        var uzantilar = new[] { ".jpg", ".jpeg", ".png", ".webp", ".gif" };
+
+        if (Directory.Exists(klasor))
+        {
+            var dosya = Directory.EnumerateFiles(klasor)
+                .FirstOrDefault(f =>
+                    string.Equals(System.IO.Path.GetFileNameWithoutExtension(f), ad, StringComparison.OrdinalIgnoreCase) &&
+                    uzantilar.Contains(System.IO.Path.GetExtension(f).ToLowerInvariant()));
+
+            if (dosya != null)
+            {
+                var surum = System.IO.File.GetLastWriteTimeUtc(dosya).Ticks;
+                return Url.Content("~/images/" + System.IO.Path.GetFileName(dosya)) + "?v=" + surum;
+            }
+        }
+
+        return Url.Content("~/images/" + ad + ".jpg");
+    }
+
+    var s1 = SliderYolu("slider1");
+    var s2 = SliderYolu("slider2");
+    var s3 = SliderYolu("slider3");
+    var s4 = SliderYolu("slider4");
 }
 
 <section class="welcome-card home-hero">
@@ -32,7 +63,7 @@
 
             <div class="home-slider-viewport">
                 <div class="home-slide-main">
-                    <img id="slideMainImg" src="~/images/slider1.jpg" alt="Slider görseli" />
+                    <img id="slideMainImg" src="@s1" alt="Slider görseli" />
                     <div class="home-slide-overlay">
                         <h2 id="slideMainTitle">Yeni Dönem Kurs Kayıtları Başladı!</h2>
                         <p id="slideMainSub">Tirebolu Gençlik ve Spor Kulübü Etkinlikleri</p>
@@ -40,7 +71,7 @@
                 </div>
 
                 <div class="home-slide-peek" id="slidePeek" title="Sonraki slayt">
-                    <img id="slidePeekImg" src="~/images/slider2.jpg" alt="Sonraki slayt önizlemesi" />
+                    <img id="slidePeekImg" src="@s2" alt="Sonraki slayt önizlemesi" />
                 </div>
             </div>
 
@@ -77,22 +108,22 @@
         (() => {
             const slides = [
                 {
-                    img: '@Url.Content("~/images/slider1.jpg")',
+                    img: '@s1',
                     title: 'Yeni Dönem Kurs Kayıtları Başladı!',
                     sub: 'Tirebolu Gençlik ve Spor Kulübü Etkinlikleri'
                 },
                 {
-                    img: '@Url.Content("~/images/slider2.jpg")',
+                    img: '@s2',
                     title: 'Antrenman Randevuları Açıldı',
                     sub: 'Salon ve saha programlarını inceleyip randevu alın'
                 },
                 {
-                    img: '@Url.Content("~/images/slider3.jpg")',
+                    img: '@s3',
                     title: 'İlçe Maç Takvimi ve Takımlar',
                     sub: '@Model.MacSayisi maç · @Model.TakimSayisi takım takipte'
                 },
                 {
-                    img: '@Url.Content("~/images/slider4.jpg")',
+                    img: '@s4',
                     title: '@Model.KursSayisi Aktif Spor Kursu',
                     sub: 'Branşlara göre kursları inceleyin ve tek tıkla kayıt olun'
                 }
@@ -154,41 +185,41 @@
             resetTimer();
 
             const iconSunCloud = `
-                        <svg viewBox="0 0 64 64" width="100%" height="100%">
-                            <circle cx="38" cy="22" r="10" fill="#fbbf24"/>
-                            <g stroke="#fbbf24" stroke-width="2.6" stroke-linecap="round">
-                                <line x1="38" y1="5" x2="38" y2="9"/>
-                                <line x1="51" y1="10" x2="48" y2="13"/>
-                                <line x1="55" y1="22" x2="51" y2="22"/>
-                                <line x1="25" y1="10" x2="28" y2="13"/>
-                            </g>
-                            <path d="M18 46h24a10 10 0 0 0 1.4-19.9A13 13 0 0 0 18.2 28 9 9 0 0 0 18 46Z" fill="#f8fafc"/>
-                        </svg>`;
+                                <svg viewBox="0 0 64 64" width="100%" height="100%">
+                                    <circle cx="38" cy="22" r="10" fill="#fbbf24"/>
+                                    <g stroke="#fbbf24" stroke-width="2.6" stroke-linecap="round">
+                                        <line x1="38" y1="5" x2="38" y2="9"/>
+                                        <line x1="51" y1="10" x2="48" y2="13"/>
+                                        <line x1="55" y1="22" x2="51" y2="22"/>
+                                        <line x1="25" y1="10" x2="28" y2="13"/>
+                                    </g>
+                                    <path d="M18 46h24a10 10 0 0 0 1.4-19.9A13 13 0 0 0 18.2 28 9 9 0 0 0 18 46Z" fill="#f8fafc"/>
+                                </svg>`;
 
             const iconRain = `
-                        <svg viewBox="0 0 64 64" width="100%" height="100%">
-                            <path d="M16 40h28a9 9 0 0 0 1.2-17.9A12 12 0 0 0 21.5 23 8.5 8.5 0 0 0 16 40Z" fill="#e2e8f0"/>
-                            <g stroke="#38bdf8" stroke-width="3" stroke-linecap="round">
-                                <line x1="22" y1="46" x2="19" y2="54"/>
-                                <line x1="32" y1="46" x2="29" y2="54"/>
-                                <line x1="42" y1="46" x2="39" y2="54"/>
-                            </g>
-                        </svg>`;
+                                <svg viewBox="0 0 64 64" width="100%" height="100%">
+                                    <path d="M16 40h28a9 9 0 0 0 1.2-17.9A12 12 0 0 0 21.5 23 8.5 8.5 0 0 0 16 40Z" fill="#e2e8f0"/>
+                                    <g stroke="#38bdf8" stroke-width="3" stroke-linecap="round">
+                                        <line x1="22" y1="46" x2="19" y2="54"/>
+                                        <line x1="32" y1="46" x2="29" y2="54"/>
+                                        <line x1="42" y1="46" x2="39" y2="54"/>
+                                    </g>
+                                </svg>`;
 
             const iconSun = `
-                        <svg viewBox="0 0 64 64" width="100%" height="100%">
-                            <circle cx="32" cy="32" r="12" fill="#fbbf24"/>
-                            <g stroke="#fbbf24" stroke-width="3" stroke-linecap="round">
-                                <line x1="32" y1="10" x2="32" y2="15"/>
-                                <line x1="32" y1="49" x2="32" y2="54"/>
-                                <line x1="10" y1="32" x2="15" y2="32"/>
-                                <line x1="49" y1="32" x2="54" y2="32"/>
-                                <line x1="16.5" y1="16.5" x2="20" y2="20"/>
-                                <line x1="44" y1="44" x2="47.5" y2="47.5"/>
-                                <line x1="47.5" y1="16.5" x2="44" y2="20"/>
-                                <line x1="20" y1="44" x2="16.5" y2="47.5"/>
-                            </g>
-                        </svg>`;
+                                <svg viewBox="0 0 64 64" width="100%" height="100%">
+                                    <circle cx="32" cy="32" r="12" fill="#fbbf24"/>
+                                    <g stroke="#fbbf24" stroke-width="3" stroke-linecap="round">
+                                        <line x1="32" y1="10" x2="32" y2="15"/>
+                                        <line x1="32" y1="49" x2="32" y2="54"/>
+                                        <line x1="10" y1="32" x2="15" y2="32"/>
+                                        <line x1="49" y1="32" x2="54" y2="32"/>
+                                        <line x1="16.5" y1="16.5" x2="20" y2="20"/>
+                                        <line x1="44" y1="44" x2="47.5" y2="47.5"/>
+                                        <line x1="47.5" y1="16.5" x2="44" y2="20"/>
+                                        <line x1="20" y1="44" x2="16.5" y2="47.5"/>
+                                    </g>
+                                </svg>`;
 
             function mapWeather(code) {
                 if (code === 0) return { text: 'Açık', icon: iconSun };
@@ -207,12 +238,12 @@
                     { day: '3. Gün', temp: 13, min: 10, max: 15, icon: iconRain }
                 ];
                 document.getElementById('weatherDays').innerHTML = fallback.map(d => `
-                            <div class="home-weather-day">
-                                <div class="home-day-name">${d.day}</div>
-                                <div class="home-day-icon">${d.icon}</div>
-                                <div class="home-day-temp">${d.temp}°C</div>
-                                <div class="home-day-range">${d.min}° - ${d.max}°</div>
-                            </div>`).join('');
+                                    <div class="home-weather-day">
+                                        <div class="home-day-name">${d.day}</div>
+                                        <div class="home-day-icon">${d.icon}</div>
+                                        <div class="home-day-temp">${d.temp}°C</div>
+                                        <div class="home-day-range">${d.min}° - ${d.max}°</div>
+                                    </div>`).join('');
             }
 
             async function loadWeather() {
@@ -236,12 +267,12 @@
                         const w = mapWeather(data.daily.weather_code[i]);
 
                         return `
-                                    <div class="home-weather-day">
-                                        <div class="home-day-name">${label}</div>
-                                        <div class="home-day-icon">${w.icon}</div>
-                                        <div class="home-day-temp">${avgT}°C</div>
-                                        <div class="home-day-range">${minT}° - ${maxT}°</div>
-                                    </div>`;
+                                            <div class="home-weather-day">
+                                                <div class="home-day-name">${label}</div>
+                                                <div class="home-day-icon">${w.icon}</div>
+                                                <div class="home-day-temp">${avgT}°C</div>
+                                                <div class="home-day-range">${minT}° - ${maxT}°</div>
+                                            </div>`;
                     }).join('');
                 } catch {
                     renderFallback();

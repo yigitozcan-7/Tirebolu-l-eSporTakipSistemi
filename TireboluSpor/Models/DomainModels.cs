@@ -65,6 +65,7 @@ public class Appointment
     [ForeignKey(nameof(CourseId))] public Course? Course { get; set; }
     [Column("hatirlatma_24_gonderildi")] public bool Hatirlatma24Gonderildi { get; set; }
     [Column("hatirlatma_2_gonderildi")] public bool Hatirlatma2Gonderildi { get; set; }
+    [Column("hava_uyari_gonderildi")] public bool HavaUyariGonderildi { get; set; }
 }
 
 [Table("stock_items")]
@@ -132,6 +133,7 @@ public class Match
     [Column("saha_veya_salon")] public string? SahaVeyaSalon { get; set; }
     [Column("skor")] public string? Skor { get; set; }
     [Column("durum")] public string Durum { get; set; } = "planlandi";
+    [Column("hava_uyari_gonderildi")] public bool HavaUyariGonderildi { get; set; }
 
     [ForeignKey(nameof(BranchId))] public Branch? Branch { get; set; }
     [ForeignKey(nameof(EvSahibiId))] public Team? EvSahibi { get; set; }
