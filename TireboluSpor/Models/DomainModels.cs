@@ -62,6 +62,8 @@ public class Appointment
     [ForeignKey(nameof(UserId))] public User? User { get; set; }
     [ForeignKey(nameof(BranchId))] public Branch? Branch { get; set; }
     [ForeignKey(nameof(CourseId))] public Course? Course { get; set; }
+    [Column("hatirlatma_24_gonderildi")] public bool Hatirlatma24Gonderildi { get; set; }
+    [Column("hatirlatma_2_gonderildi")] public bool Hatirlatma2Gonderildi { get; set; }
 }
 
 [Table("stock_items")]

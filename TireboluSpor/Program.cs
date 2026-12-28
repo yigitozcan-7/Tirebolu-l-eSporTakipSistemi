@@ -44,6 +44,7 @@ builder.Services.AddScoped<AuditService>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<EmailService>();
 builder.Services.AddHttpClient<WeatherService>(c => c.Timeout = TimeSpan.FromSeconds(8));
+builder.Services.AddHostedService<AppointmentAutomationService>();
 
 var app = builder.Build();
 
