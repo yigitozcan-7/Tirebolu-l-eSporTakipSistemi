@@ -1,0 +1,463 @@
+﻿@{
+    ViewData["Title"] = "Tesis Haritası";
+}
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+<style>
+    .map-card {
+        padding: 20px;
+    }
+
+    .map-header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 14px;
+    }
+
+    .map-search-bar {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+        .map-search-bar input {
+            min-width: 240px;
+            padding: 8px 12px;
+            border-radius: 8px;
+            border: 1px solid rgba(148, 163, 184, 0.35);
+            background: transparent;
+            color: var(--yazi);
+        }
+
+    #map {
+        height: 460px;
+        min-height: 460px;
+        width: 100%;
+        border-radius: 12px;
+        border: 1px solid rgba(148, 163, 184, 0.25);
+        background: rgba(148, 163, 184, 0.12);
+        isolation: isolate;
+        z-index: 1;
+    }
+
+    .leaflet-container img {
+        max-width: none !important;
+        max-height: none !important;
+    }
+
+    .leaflet-popup-content {
+        color: #0f172a;
+    }
+
+    .map-error-box {
+        padding: 18px;
+        color: #b91c1c;
+        background: #fee2e2;
+        border-radius: 10px;
+        font-weight: 600;
+        font-size: 14px;
+    }
+
+    .map-info-panel {
+        margin-top: 14px;
+        padding: 16px;
+        border-radius: 12px;
+        background: rgba(148, 163, 184, 0.08);
+        border: 1px solid rgba(148, 163, 184, 0.2);
+    }
+
+    .map-loc-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 12px;
+    }
+
+    .map-loc-btn {
+        flex: 1 1 200px;
+        padding: 8px 12px;
+        font-size: 13px;
+        font-weight: 600;
+        border-radius: 8px;
+        border: 1px solid rgba(148, 163, 184, 0.3);
+        background: transparent;
+        color: var(--yazi);
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+
+        .map-loc-btn:hover {
+            border-color: var(--hover);
+        }
+
+        .map-loc-btn.active {
+            background: var(--ana);
+            color: var(--ana-yazi);
+            border-color: var(--ana);
+        }
+
+    .map-info-head {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-bottom: 8px;
+    }
+
+        .map-info-head h3 {
+            margin: 0;
+            font-size: 16px;
+        }
+
+    .map-status {
+        font-size: 11.5px;
+        font-weight: 700;
+        padding: 3px 9px;
+        border-radius: 999px;
+    }
+
+        .map-status.open {
+            background: #dcfce7;
+            color: #15803d;
+        }
+
+        .map-status.closed {
+            background: #fee2e2;
+            color: #b91c1c;
+        }
+
+    .map-info-meta {
+        display: grid;
+        gap: 4px;
+        font-size: 13px;
+        opacity: 0.9;
+        margin-bottom: 12px;
+    }
+
+    .map-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+</style>
+
+<section class="card map-card">
+    <div class="map-header">
+        <div>
+            <h1 style="margin:0 0 4px;">Tesis Haritası</h1>
+            <p class="muted" style="margin:0;">Tirebolu spor tesislerini harita üzerinde inceleyin, yol tarifi alın veya konum arayın.</p>
+        </div>
+        <div class="map-search-bar">
+            <input id="cityInput" type="text" placeholder="Şehir veya ilçe yaz (örn. Tirebolu)" />
+            <button type="button" id="searchBtn" class="btn small">Haritada Göster</button>
+        </div>
+    </div>
+
+    <div id="map" style="height: 460px; width: 100%;"></div>
+    <div id="info-panel" class="map-info-panel"></div>
+</section>
+
+@section Scripts {
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        const LOCATIONS = [
+            {
+                id: "spor-salonu",
+                name: "Tirebolu İlçe Spor Salonu",
+                category: "Spor Tesisi",
+                status: "Açık",
+                lat: 41.006168,
+                lon: 38.845746,
+                hours: "Açılış 08:00 · Kapanış 23:00",
+                phone: "0(454) 752 00 21",
+                address: "Tirebolu, Giresun"
+            },
+            {
+                id: "sukru-okan",
+                name: "Amiral Şükrü Okan Cd. Rafting Alanı",
+                category: "Rafting Yeri",
+                status: "Süresiz olarak kapalı",
+                lat: 41.00522,
+                lon: 38.82760,
+                hours: "Süresiz olarak kapalı",
+                phone: "İletişim bilgisi eklenecek",
+                address: "Amiral Şükrü Okan Cd., 28500 Tirebolu/Giresun, Türkiye"
+            },
+            {
+                id: "acik-stadyum",
+                name: "Tirebolu İlçe Açık Stadyumu",
+                category: "Stadyum",
+                status: "7/24 açık",
+                lat: 41.009491530975836,
+                lon: 38.8540226107433,
+                hours: "7/24 açık",
+                phone: "İletişim bilgisi eklenecek",
+                address: "Akmaz Sk., 28500 Tirebolu/Giresun, Türkiye"
+            }
+        ];
+
+        let activeLocationId = LOCATIONS[0].id;
+        let weatherSummary = "Yükleniyor...";
+        let map = null;
+        let markersGroup = null;
+        let markersById = {};
+        let searchMarker = null;
+        let activeLayer = "street";
+        let streetLayer = null;
+        let satelliteLayer = null;
+        let tileErrorCount = 0;
+
+        function getActiveLocation() {
+            return LOCATIONS.find((loc) => loc.id === activeLocationId) || LOCATIONS[0];
+        }
+
+        function getLocationColor(loc) {
+            const statusText = (loc.status || "").toLowerCase();
+            if (statusText.includes("kapalı")) return "#dc2626";
+            if (statusText.includes("7/24")) return "#16a34a";
+            return "#2563eb";
+        }
+
+        function initMap() {
+            const mapEl = document.getElementById("map");
+            if (!mapEl) return;
+
+            if (typeof L === "undefined") {
+                mapEl.innerHTML = '<div class="map-error-box">Leaflet harita kütüphanesi yüklenemedi. İnternet bağlantısını kontrol edin veya F12 → Console sekmesindeki hatayı kontrol edin.</div>';
+                return;
+            }
+
+            try {
+                const first = getActiveLocation();
+
+                map = L.map("map", { zoomControl: true }).setView([first.lat, first.lon], 15);
+
+                streetLayer = L.tileLayer(
+                    "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
+                    { attribution: "Tiles &copy; Esri", maxZoom: 19 }
+                );
+
+                satelliteLayer = L.tileLayer(
+                    "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+                    { attribution: "Tiles &copy; Esri", maxZoom: 19 }
+                );
+
+                streetLayer.on("tileerror", () => {
+                    tileErrorCount += 1;
+                    if (activeLayer === "street" && tileErrorCount >= 4) {
+                        map.removeLayer(streetLayer);
+                        satelliteLayer.addTo(map);
+                        activeLayer = "satellite";
+                        renderPanel();
+                    }
+                });
+
+                streetLayer.addTo(map);
+                markersGroup = L.layerGroup().addTo(map);
+
+                LOCATIONS.forEach((loc, index) => {
+                    const color = getLocationColor(loc);
+
+                    const marker = L.circleMarker([loc.lat, loc.lon], {
+                        radius: 10,
+                        color: "#ffffff",
+                        weight: 2.5,
+                        fillColor: color,
+                        fillOpacity: 0.95
+                    }).bindPopup(
+                        `<strong>${index + 1}. ${loc.name}</strong><br>${loc.category} · <span style="color:${color};font-weight:700;">${loc.status}</span><br>${loc.address}<br>Tel: ${loc.phone}`
+                    );
+
+                    marker.on("click", () => selectLocation(loc.id));
+                    marker.addTo(markersGroup);
+                    markersById[loc.id] = marker;
+                });
+
+                const bounds = L.latLngBounds(LOCATIONS.map((loc) => [loc.lat, loc.lon]));
+                map.fitBounds(bounds, { padding: [50, 50], maxZoom: 16 });
+
+                setTimeout(() => {
+                    if (map) {
+                        map.invalidateSize();
+                        map.fitBounds(bounds, { padding: [50, 50], maxZoom: 16 });
+                    }
+                }, 250);
+            } catch (err) {
+                console.error("Harita başlatma hatası:", err);
+                mapEl.innerHTML = `<div class="map-error-box">Harita hatası: ${err.message}</div>`;
+            }
+        }
+
+        function selectLocation(id) {
+            activeLocationId = id;
+            const loc = getActiveLocation();
+
+            if (map) {
+                map.flyTo([loc.lat, loc.lon], 16, { duration: 0.6 });
+                const marker = markersById[loc.id];
+                if (marker) marker.openPopup();
+            }
+
+            weatherSummary = "Yükleniyor...";
+            renderPanel();
+            fetchWeather();
+        }
+
+        async function fetchWeather() {
+            const loc = getActiveLocation();
+            const url = `https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}&current=temperature_2m,wind_speed_10m&timezone=auto`;
+
+            try {
+                const res = await fetch(url);
+                if (!res.ok) {
+                    weatherSummary = "Hava durumu alınamadı";
+                    renderPanel();
+                    return;
+                }
+                const data = await res.json();
+                const cur = data?.current;
+                if (cur && typeof cur.temperature_2m === "number") {
+                    weatherSummary = `${Math.round(cur.temperature_2m)}°C · Rüzgâr ${Math.round(cur.wind_speed_10m ?? 0)} km/s`;
+                } else {
+                    weatherSummary = "Hava durumu verisi yok";
+                }
+            } catch {
+                weatherSummary = "Servis bağlantısı yok";
+            }
+
+            renderPanel();
+        }
+
+        function toggleLayer() {
+            if (!map) return;
+            if (activeLayer === "street") {
+                map.removeLayer(streetLayer);
+                satelliteLayer.addTo(map);
+                activeLayer = "satellite";
+            } else {
+                tileErrorCount = 0;
+                map.removeLayer(satelliteLayer);
+                streetLayer.addTo(map);
+                activeLayer = "street";
+            }
+            renderPanel();
+        }
+
+        function openRoute(mode = "driving") {
+            const loc = getActiveLocation();
+            const url = `https://www.google.com/maps/dir/?api=1&destination=${loc.lat},${loc.lon}&travelmode=${mode}`;
+            window.open(url, "_blank", "noopener,noreferrer");
+        }
+
+        async function copyCoords() {
+            const loc = getActiveLocation();
+            const text = `${loc.name} (${loc.lat}, ${loc.lon})`;
+            try {
+                await navigator.clipboard.writeText(text);
+                const btn = document.getElementById("copy-coords-btn");
+                if (btn) {
+                    const oldText = btn.textContent;
+                    btn.textContent = "Kopyalandı!";
+                    setTimeout(() => (btn.textContent = oldText), 1500);
+                }
+            } catch {
+                alert("Kopyalama başarısız: " + text);
+            }
+        }
+
+        async function searchPlace() {
+            const input = document.getElementById("cityInput");
+            if (!input || !map) return;
+            const query = input.value.trim();
+            if (!query) return;
+
+            try {
+                const res = await fetch(
+                    `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(query)}`
+                );
+                const list = await res.json();
+                if (!Array.isArray(list) || list.length === 0) {
+                    alert("Konum bulunamadı.");
+                    return;
+                }
+                const lat = parseFloat(list[0].lat);
+                const lon = parseFloat(list[0].lon);
+
+                if (searchMarker) map.removeLayer(searchMarker);
+                searchMarker = L.circleMarker([lat, lon], {
+                    radius: 9,
+                    color: "#ffffff",
+                    weight: 2,
+                    fillColor: "#f59e0b",
+                    fillOpacity: 0.95
+                }).addTo(map).bindPopup(list[0].display_name).openPopup();
+                map.setView([lat, lon], 14);
+            } catch {
+                alert("Arama sırasında hata oluştu.");
+            }
+        }
+
+        function renderPanel() {
+            const panel = document.getElementById("info-panel");
+            if (!panel) return;
+
+            const loc = getActiveLocation();
+            const isClosed = (loc.status || "").toLowerCase().includes("kapalı");
+            const is247 = (loc.status || "").toLowerCase().includes("7/24");
+
+            const buttonsHtml = LOCATIONS.map((item) => {
+                const activeClass = item.id === activeLocationId ? "active" : "";
+                return `<button type="button" class="map-loc-btn ${activeClass}" onclick="selectLocation('${item.id}')">${item.name}</button>`;
+            }).join("");
+
+            panel.innerHTML = `
+                        <div class="map-loc-tabs">${buttonsHtml}</div>
+                        <div class="map-info-head">
+                            <h3>${loc.name}</h3>
+                            <span class="map-status ${isClosed ? "closed" : "open"}">${is247 ? "7/24 Açık" : loc.status}</span>
+                        </div>
+                        <div class="map-info-meta">
+                            <div><strong>Tür:</strong> ${loc.category}</div>
+                            <div><strong>Adres:</strong> ${loc.address}</div>
+                            <div><strong>Saat:</strong> ${loc.hours}</div>
+                            <div><strong>Tel:</strong> ${loc.phone}</div>
+                            <div><strong>Hava:</strong> ${weatherSummary}</div>
+                        </div>
+                        <div class="map-actions">
+                            <button type="button" class="btn small ghost" onclick="openRoute('driving')">Araç</button>
+                            <button type="button" class="btn small ghost" onclick="openRoute('walking')">Yürüyüş</button>
+                            <button type="button" class="btn small ghost" onclick="openRoute('transit')">Toplu Taşıma</button>
+                            <button type="button" class="btn small ghost" id="copy-coords-btn" onclick="copyCoords()">Koordinat Kopyala</button>
+                            <button type="button" class="btn small" onclick="toggleLayer()">
+                                ${activeLayer === "street" ? "Uydu Görünümü" : "Harita Görünümü"}
+                            </button>
+                        </div>
+                    `;
+        }
+
+        function startHarita() {
+            initMap();
+            renderPanel();
+            fetchWeather();
+
+            const searchBtn = document.getElementById("searchBtn");
+            const cityInput = document.getElementById("cityInput");
+            if (searchBtn) searchBtn.addEventListener("click", searchPlace);
+            if (cityInput) {
+                cityInput.addEventListener("keydown", (e) => {
+                    if (e.key === "Enter") searchPlace();
+                });
+            }
+        }
+
+        if (document.readyState === "loading") {
+            document.addEventListener("DOMContentLoaded", startHarita);
+        } else {
+            startHarita();
+        }
+    </script>
+}

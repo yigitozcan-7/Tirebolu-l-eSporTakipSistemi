@@ -436,6 +436,7 @@ public class HomeController : Controller
 
     // ---------- 5. Program & Kadro Sayfası ----------
     public IActionResult Kurumsal() => View();
+    public IActionResult Harita() => View();
 }
 
 public class HomeIndexVm

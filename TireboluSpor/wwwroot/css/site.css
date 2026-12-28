@@ -1289,3 +1289,126 @@ tr.row-warn {
     text-align: center;
     margin-top: 0;
 }
+/* ===== TESİS HARİTASI ===== */
+.map-card {
+    padding: 20px;
+}
+
+.map-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.map-search-bar {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+    .map-search-bar input {
+        min-width: 240px;
+        padding: 8px 12px;
+        border-radius: 8px;
+        border: 1px solid rgba(148, 163, 184, 0.35);
+        background: transparent;
+        color: var(--yazi);
+    }
+
+#map {
+    height: 460px;
+    width: 100%;
+    border-radius: 12px;
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    isolation: isolate;
+    z-index: 1;
+}
+
+.leaflet-popup-content {
+    color: #0f172a;
+}
+
+.map-info-panel {
+    margin-top: 14px;
+    padding: 16px;
+    border-radius: 12px;
+    background: rgba(148, 163, 184, 0.08);
+    border: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+.map-loc-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.map-loc-btn {
+    flex: 1 1 200px;
+    padding: 8px 12px;
+    font-size: 13px;
+    font-weight: 600;
+    border-radius: 8px;
+    border: 1px solid rgba(148, 163, 184, 0.3);
+    background: transparent;
+    color: var(--yazi);
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+    .map-loc-btn:hover {
+        border-color: var(--hover);
+    }
+
+    .map-loc-btn.active {
+        background: var(--ana);
+        color: var(--ana-yazi);
+        border-color: var(--ana);
+    }
+
+.map-info-head {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 8px;
+}
+
+    .map-info-head h3 {
+        margin: 0;
+        font-size: 16px;
+    }
+
+.map-status {
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 999px;
+}
+
+    .map-status.open {
+        background: #dcfce7;
+        color: #15803d;
+    }
+
+    .map-status.closed {
+        background: #fee2e2;
+        color: #b91c1c;
+    }
+
+.map-info-meta {
+    display: grid;
+    gap: 4px;
+    font-size: 13px;
+    opacity: 0.9;
+    margin-bottom: 12px;
+}
+
+.map-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
