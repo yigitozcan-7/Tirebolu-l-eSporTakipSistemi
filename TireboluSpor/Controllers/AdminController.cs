@@ -278,6 +278,9 @@ public class AdminController : Controller
     }
 
     // ---------- Kurs & Katılımcı Yönetimi ----------
+    private static readonly string[] IzinliKursResimUzantilari = { ".jpg", ".jpeg", ".png", ".webp" };
+    private const long MaksKursResimBoyutu = 5 * 1024 * 1024; // 5 MB
+
     public async Task<IActionResult> Courses(int? editId = null)
     {
         var vm = new AdminCoursesVm
@@ -295,9 +298,11 @@ public class AdminController : Controller
 
     [HttpPost]
     public async Task<IActionResult> CourseSave(
-    int id, int branchId, string? kursAdi, string? egitmenAdi,
-    int kontenjan, string? gunSaat, bool aktif,
-    string? aciklama, string? salonYer, string? yasGrubu, string? gerekliMalzemeler)
+        int id, int branchId, string? kursAdi, string? egitmenAdi,
+        int kontenjan, string? gunSaat, bool aktif,
+        string? aciklama, string? salonYer, string? yasGrubu, string? gerekliMalzemeler,
+        IFormFile? resim, bool resimSil = false,
+        [FromServices] IWebHostEnvironment env = null!)
     {
         kursAdi = (kursAdi ?? "").Trim();
         if (kursAdi.Length == 0 || kursAdi.Length > 120)
@@ -307,7 +312,30 @@ public class AdminController : Controller
         if (!await _db.Branches.AnyAsync(b => b.Id == branchId))
             return Geri("Courses", "Geçersiz branş seçimi.", true);
 
-        if (id == 0)
+        Course? mevcut = null;
+        if (id != 0)
+        {
+            mevcut = await _db.Courses.FindAsync(id);
+            if (mevcut == null) return Geri("Courses", "Kurs bulunamadı.", true);
+        }
+
+        if (resim is { Length: > 0 })
+        {
+            var uzanti = Path.GetExtension(resim.FileName).ToLowerInvariant();
+            if (!IzinliKursResimUzantilari.Contains(uzanti))
+                return Geri("Courses", "Sadece JPG, JPEG, PNG veya WEBP formatında resim yükleyebilirsiniz.", true);
+            if (resim.Length > MaksKursResimBoyutu)
+                return Geri("Courses", "Kurs resmi en fazla 5 MB olabilir.", true);
+            if (!string.IsNullOrWhiteSpace(resim.ContentType) &&
+                !resim.ContentType.StartsWith("image/", StringComparison.OrdinalIgnoreCase))
+                return Geri("Courses", "Lütfen geçerli bir resim dosyası seçin.", true);
+        }
+
+        string? yeniResimYolu = null;
+        if (resim is { Length: > 0 })
+            yeniResimYolu = await KursResimKaydetAsync(resim, env);
+
+        if (mevcut == null)
         {
             var c = new Course
             {
@@ -320,16 +348,26 @@ public class AdminController : Controller
                 Aciklama = string.IsNullOrWhiteSpace(aciklama) ? null : aciklama.Trim(),
                 SalonYer = string.IsNullOrWhiteSpace(salonYer) ? null : salonYer.Trim(),
                 YasGrubu = string.IsNullOrWhiteSpace(yasGrubu) ? null : yasGrubu.Trim(),
-                GerekliMalzemeler = string.IsNullOrWhiteSpace(gerekliMalzemeler) ? null : gerekliMalzemeler.Trim()
+                GerekliMalzemeler = string.IsNullOrWhiteSpace(gerekliMalzemeler) ? null : gerekliMalzemeler.Trim(),
+                ResimYolu = yeniResimYolu
             };
-            _db.Courses.Add(c);
-            await _db.SaveChangesAsync();
+
+            try
+            {
+                _db.Courses.Add(c);
+                await _db.SaveChangesAsync();
+            }
+            catch
+            {
+                KursResimDosyasiniSil(yeniResimYolu, env);
+                throw;
+            }
+
             await _audit.LogAsync(Me, "kurs", "Kurs eklendi", kursAdi);
             return Geri("Courses", "Kurs eklendi.");
         }
 
-        var mevcut = await _db.Courses.FindAsync(id);
-        if (mevcut == null) return Geri("Courses", "Kurs bulunamadı.", true);
+        var eskiResimYolu = mevcut.ResimYolu;
 
         mevcut.BranchId = branchId;
         mevcut.KursAdi = kursAdi;
@@ -342,7 +380,24 @@ public class AdminController : Controller
         mevcut.YasGrubu = string.IsNullOrWhiteSpace(yasGrubu) ? null : yasGrubu.Trim();
         mevcut.GerekliMalzemeler = string.IsNullOrWhiteSpace(gerekliMalzemeler) ? null : gerekliMalzemeler.Trim();
 
-        await _db.SaveChangesAsync();
+        if (yeniResimYolu != null)
+            mevcut.ResimYolu = yeniResimYolu;
+        else if (resimSil)
+            mevcut.ResimYolu = null;
+
+        try
+        {
+            await _db.SaveChangesAsync();
+        }
+        catch
+        {
+            KursResimDosyasiniSil(yeniResimYolu, env);
+            throw;
+        }
+
+        if ((yeniResimYolu != null || resimSil) && !string.IsNullOrWhiteSpace(eskiResimYolu))
+            KursResimDosyasiniSil(eskiResimYolu, env);
+
         await _audit.LogAsync(Me, "kurs", "Kurs güncellendi", kursAdi);
         return Geri("Courses", "Kurs bilgileri güncellendi.");
     }
@@ -357,6 +412,31 @@ public class AdminController : Controller
         await _db.SaveChangesAsync();
         await _audit.LogAsync(Me, "kurs", c.AktifMi ? "Kurs aktifleştirildi" : "Kurs pasife alındı", c.KursAdi);
         return Geri("Courses", "Kurs durumu güncellendi.");
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> CourseDelete(int id, [FromServices] IWebHostEnvironment env)
+    {
+        var c = await _db.Courses.FindAsync(id);
+        if (c == null) return Geri("Courses", "Kurs bulunamadı.", true);
+
+        var kayitSayisi = await _db.CourseEnrollments.CountAsync(x => x.CourseId == id);
+        if (kayitSayisi > 0)
+            return Geri("Courses", $"{c.KursAdi} kursunda {kayitSayisi} adet katılımcı kaydı bulunduğu için silinemez. Önce kayıtları kaldırın veya kursu pasife alın.", true);
+
+        var bagliRandevular = await _db.Appointments
+            .Where(a => a.CourseId == id)
+            .ToListAsync();
+        foreach (var r in bagliRandevular)
+            r.CourseId = null;
+
+        var resimYolu = c.ResimYolu;
+        _db.Courses.Remove(c);
+        await _db.SaveChangesAsync();
+
+        KursResimDosyasiniSil(resimYolu, env);
+        await _audit.LogAsync(Me, "kurs", "Kurs silindi", c.KursAdi);
+        return Geri("Courses", $"{c.KursAdi} kursu silindi.");
     }
 
     [HttpPost]
@@ -404,6 +484,38 @@ public class AdminController : Controller
         await _db.SaveChangesAsync();
         await _audit.LogAsync(Me, "kurs", "Kurs kaydı silindi (admin)", detay);
         return Geri("Courses", "Katılımcı kurstan çıkarıldı.");
+    }
+
+    private static async Task<string> KursResimKaydetAsync(IFormFile dosya, IWebHostEnvironment env)
+    {
+        var webRoot = env.WebRootPath ?? Path.Combine(env.ContentRootPath, "wwwroot");
+        var klasor = Path.Combine(webRoot, "images", "courses");
+        Directory.CreateDirectory(klasor);
+
+        var uzanti = Path.GetExtension(dosya.FileName).ToLowerInvariant();
+        var dosyaAdi = $"{Guid.NewGuid():N}{uzanti}";
+        var tamYol = Path.Combine(klasor, dosyaAdi);
+
+        await using var stream = new FileStream(tamYol, FileMode.Create);
+        await dosya.CopyToAsync(stream);
+
+        return $"/images/courses/{dosyaAdi}";
+    }
+
+    private static void KursResimDosyasiniSil(string? resimYolu, IWebHostEnvironment env)
+    {
+        if (string.IsNullOrWhiteSpace(resimYolu) ||
+            resimYolu.Contains("..") ||
+            !resimYolu.StartsWith("/images/courses/", StringComparison.OrdinalIgnoreCase))
+            return;
+
+        var dosyaAdi = Path.GetFileName(resimYolu);
+        if (string.IsNullOrWhiteSpace(dosyaAdi)) return;
+
+        var webRoot = env.WebRootPath ?? Path.Combine(env.ContentRootPath, "wwwroot");
+        var tamYol = Path.Combine(webRoot, "images", "courses", dosyaAdi);
+        if (System.IO.File.Exists(tamYol))
+            System.IO.File.Delete(tamYol);
     }
 
     // ---------- Randevu Onayları ----------

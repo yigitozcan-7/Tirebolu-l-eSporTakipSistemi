@@ -8,7 +8,7 @@
 
 <section class="card">
     <h2>@(e == null ? "Yeni Kurs Ekle" : "Kursu Düzenle: " + e.KursAdi)</h2>
-    <form method="post" asp-action="CourseSave" class="row">
+    <form method="post" asp-action="CourseSave" enctype="multipart/form-data" class="row">
         <input type="hidden" name="id" value="@(e?.Id ?? 0)" />
         <label>
             Branş
@@ -43,15 +43,38 @@
             <textarea name="aciklama" rows="4"
                       placeholder="Kurs içeriği, seviye ve kimler için uygun olduğu...">@e?.Aciklama</textarea>
         </label>
+        <label style="flex:1 1 100%;">
+            Kurs Resmi (İsteğe bağlı · JPG, PNG, WEBP · en fazla 5 MB)
+            <input type="file" name="resim" accept=".jpg,.jpeg,.png,.webp,image/*" />
+        </label>
+        @if (!string.IsNullOrWhiteSpace(e?.ResimYolu))
+        {
+            <div style="flex:1 1 100%; display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+                <img src="@e.ResimYolu" alt="@e.KursAdi"
+                     style="width:120px; height:80px; object-fit:cover; border-radius:8px; border:1px solid rgba(128,128,128,.3);" />
+                <label class="check">
+                    <input type="checkbox" name="resimSil" value="true" /> Mevcut resmi kaldır
+                </label>
+            </div>
+        }
         <label class="check"><input type="checkbox" name="aktif" value="true" checked="@(e?.AktifMi ?? true)" /> Aktif</label>
         <div class="row">
-            <button class="btn small">Kaydet</button>
+            <button type="submit" class="btn small">Kaydet</button>
             @if (e != null)
             {
                 <a class="btn small ghost" asp-action="Courses">Vazgeç</a>
+                <button type="submit" form="kursSilForm" class="btn small"
+                        style="background:#c62828; border-color:#c62828; color:#fff;">
+                    Kursu Sil
+                </button>
             }
         </div>
     </form>
+    @if (e != null)
+    {
+        <form id="kursSilForm" method="post" asp-action="CourseDelete" asp-route-id="@e.Id" style="display:none;"
+              onsubmit="return confirm('Bu kursu kalıcı olarak silmek istediğinize emin misiniz?')"></form>
+    }
 </section>
 
 <div class="tablewrap">
@@ -69,7 +92,14 @@
                 <tr>
                     <td>@c.Id</td>
                     <td>
-                        <strong>@c.KursAdi</strong>
+                        <div style="display:flex; align-items:center; gap:10px;">
+                            @if (!string.IsNullOrWhiteSpace(c.ResimYolu))
+                            {
+                                <img src="@c.ResimYolu" alt="@c.KursAdi"
+                                     style="width:52px; height:38px; object-fit:cover; border-radius:6px; border:1px solid rgba(128,128,128,.3); flex-shrink:0;" />
+                            }
+                            <strong>@c.KursAdi</strong>
+                        </div>
                         @if (katilimcilar.Count > 0)
                         {
                             <details style="margin-top:4px;">
@@ -158,6 +188,10 @@
                         <a class="btn small ghost" asp-action="Courses" asp-route-editId="@c.Id">Düzenle</a>
                         <form method="post" asp-action="CourseToggle" asp-route-id="@c.Id" class="inline">
                             <button class="btn small ghost">@(c.AktifMi ? "Pasife al" : "Aktifleştir")</button>
+                        </form>
+                        <form method="post" asp-action="CourseDelete" asp-route-id="@c.Id" class="inline"
+                              onsubmit="return confirm('Bu kursu kalıcı olarak silmek istediğinize emin misiniz?')">
+                            <button class="btn small" style="background:#c62828; border-color:#c62828; color:#fff;">Sil</button>
                         </form>
                     </td>
                 </tr>

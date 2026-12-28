@@ -15,6 +15,7 @@ public class Course
     [Column("salon_yer")] public string? SalonYer { get; set; }
     [Column("yas_grubu")] public string? YasGrubu { get; set; }
     [Column("gerekli_malzemeler")] public string? GerekliMalzemeler { get; set; }
+    [Column("resim_yolu")] public string? ResimYolu { get; set; }
     [Column("aktif_mi")] public bool AktifMi { get; set; } = true;
 
     [ForeignKey(nameof(BranchId))] public Branch? Branch { get; set; }

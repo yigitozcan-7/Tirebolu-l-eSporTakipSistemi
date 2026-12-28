@@ -36,6 +36,14 @@
 <div class="course-detail-grid">
     <!-- Sol Sütun: Kurs Bilgileri -->
     <section class="card course-info-card">
+        @if (!string.IsNullOrWhiteSpace(c.ResimYolu))
+        {
+            <div style="margin-bottom:16px; border-radius:12px; overflow:hidden; border:1px solid rgba(128,128,128,.25);">
+                <img src="@c.ResimYolu" alt="@c.KursAdi"
+                     style="width:100%; max-height:360px; object-fit:cover; display:block;" />
+            </div>
+        }
+
         <div class="row" style="margin-bottom:6px;">
             <span class="badge adm">@(c.Branch?.Ad ?? "Spor")</span>
             @if (!string.IsNullOrWhiteSpace(c.YasGrubu))
@@ -209,6 +217,11 @@
             @foreach (var r in Model.RelatedCourses)
             {
                 <a asp-action="KursDetay" asp-route-id="@r.Id" class="card branch-link">
+                    @if (!string.IsNullOrWhiteSpace(r.ResimYolu))
+                    {
+                        <img src="@r.ResimYolu" alt="@r.KursAdi"
+                             style="width:100%; height:140px; object-fit:cover; border-radius:8px; margin-bottom:10px; display:block; border:1px solid rgba(128,128,128,.25);" />
+                    }
                     <span class="badge" style="margin-bottom:6px;">@(r.Branch?.Ad ?? "Spor")</span>
                     <h3>@r.KursAdi</h3>
                     <p class="tiny muted">@(r.GunSaat ?? "Saat belirtilmedi")</p>
